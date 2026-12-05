@@ -15,6 +15,8 @@ class _Canvas:
     def mode7(self, *args):
         self.calls.append(args)
 
+    _mode7 = mode7                                    # what the sim's picogame3d.mode7 calls
+
 
 def _reference(canvas_w, fov, x, y, angle, horizon, height, y_off):
     q = m7._q16
