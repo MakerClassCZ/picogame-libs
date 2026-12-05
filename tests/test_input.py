@@ -155,6 +155,24 @@ def test_profile_from_settings_unset():
     assert I._profile_from_settings() is None
 
 
+def test_board_profiles_by_board_id():
+    picopad = [("SW_UP", I.UP), ("SW_DOWN", I.DOWN), ("SW_LEFT", I.LEFT), ("SW_RIGHT", I.RIGHT),
+               ("SW_A", I.A), ("SW_B", I.B), ("SW_X", I.X), ("SW_Y", I.Y)]
+    assert I._board_profile("pajenicko_picopad_game") == picopad
+    assert I._board_profile("pimoroni_picosystem") == picopad
+    assert I._board_profile("some_other_board") == picopad          # the fallback
+    assert I._board_profile(None) == picopad
+    ugame = dict(I._board_profile("deshipu_ugame_s3"))
+    assert (ugame["BUTTON_O"], ugame["BUTTON_X"], ugame["BUTTON_Z"]) == (I.A, I.B, I.X)
+    thumby = dict(I._board_profile("tinycircuits_thumby_color"))
+    assert (thumby["BUTTON_BUMPER_LEFT"], thumby["BUTTON_MENU"]) == (I.X, I.START)
+    assert dict(I._board_profile("elecfreaks_retro_arcade"))["BUTTON_MENU"] == I.START
+
+
+def test_parse_is_the_settings_format():
+    assert I._parse("UP=GP2, a=SW_A bogus=GP1") == [("GP2", I.UP), ("SW_A", I.A)]
+
+
 # --- local multiplayer: Buttons(sources=[...]) = one player per device ---
 class FakeSource:
     """A minimal input source (the .read()->mask / .mapped protocol UsbPad/UsbKbd implement)."""
