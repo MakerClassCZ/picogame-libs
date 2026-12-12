@@ -174,3 +174,26 @@ def test_buttons_attaches_a_stick_the_board_names():
     _board()
     b = I.Buttons(profile=(), prefer_keypad=False, usb=False)
     assert not any(isinstance(s, S.StickPad) for s in b._sources)
+
+
+def test_buttons_deinit_releases_the_stick_it_attached():
+    # A launcher rebuilds Buttons in the same program: the stick's pins must be free again.
+    _board("JOYSTICK_X", "JOYSTICK_Y")
+    b = I.Buttons(profile=(), prefer_keypad=False, usb=False)
+    pad = next(s for s in b._sources if isinstance(s, S.StickPad))
+    ins = [e[0] for e in pad._ins]
+    b.deinit()
+    assert [a.deinits for a in ins] == [1, 1]
+    b.deinit()                                            # idempotent
+    assert [a.deinits for a in ins] == [1, 1]
+    own = S.StickPad(S.parse_recipe(""))                  # a source the game owns is only dropped
+    b = I.Buttons(sources=[own])
+    b.deinit()
+    assert all(e[0].deinits == 0 for e in own._ins)
+
+
+def test_zz_restore_the_sim():
+    # last in this file (tests run in name order): leave no fake ADC or stick pins for other modules
+    _board()
+    sys.modules.pop("analogio", None)
+    sys.modules.pop("picogame_stickpad", None)

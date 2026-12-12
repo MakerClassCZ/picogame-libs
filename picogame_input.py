@@ -193,6 +193,7 @@ class Buttons:
         # the game just reads p1.*/p2.* independently. `sources=None` = the classic all-in-one player.
         if sources is not None:
             self._sources = list(sources)
+            self._own = []
             self._hw = 0
             self._flush = False
             self._keys = None                # -> poll() takes the polling branch; empty _pairs = raw 0,
@@ -220,6 +221,7 @@ class Buttons:
         # _attach_usb / picogame_usbpad. self._hw holds the keypad backend's own level accumulator so
         # source bits never corrupt it.
         self._sources = []
+        self._own = []                       # the settings.toml pads Buttons attached itself
         self._hw = 0
         self._flush = False
         if matrix is None:
@@ -294,6 +296,7 @@ class Buttons:
                 import picogame_i2cpad
                 for pad in picogame_i2cpad.attach(spec):
                     self._sources.append(pad)
+                    self._own.append(pad)
                     self._mapped |= pad.mapped
             except Exception as e:
                 _debug("input: I2C pad not attached ->", repr(e))
@@ -306,6 +309,7 @@ class Buttons:
                 import picogame_shiftpad
                 for pad in picogame_shiftpad.attach(spec):
                     self._sources.append(pad)
+                    self._own.append(pad)
                     self._mapped |= pad.mapped
             except Exception as e:
                 _debug("input: shift-register pad not attached ->", repr(e))
@@ -319,6 +323,7 @@ class Buttons:
                 import picogame_tiltpad
                 for pad in picogame_tiltpad.attach(spec):
                     self._sources.append(pad)
+                    self._own.append(pad)
                     self._mapped |= pad.mapped
             except Exception as e:
                 _debug("input: tilt pad not attached ->", repr(e))
@@ -334,6 +339,7 @@ class Buttons:
                 import picogame_stickpad
                 for pad in picogame_stickpad.attach(spec):
                     self._sources.append(pad)
+                    self._own.append(pad)
                     self._mapped |= pad.mapped
             except Exception as e:
                 _debug("input: stick pad not attached ->", repr(e))
@@ -565,9 +571,10 @@ class Buttons:
         """Release the board pins this Buttons owns (the keypad scanner / KeyMatrix, or the
         digitalio inputs of the polling backend) so a NEW Buttons() can claim them in the same
         VM - a launcher or a test harness that rebuilds its input without a reload would otherwise
-        hit "pin in use". Attached sources (USB pad, I2C pad, keyboard, anything passed as
-        `sources=` or attach()ed) are NOT deinit'd, only dropped: they belong to their owner
-        (find_pads(), the caller). Idempotent; afterwards the instance polls as an empty player
+        hit "pin in use". The pads Buttons attached itself from settings.toml (shift register,
+        stick, ...) are deinit'd too, since it claimed their pins. Other sources (USB pad,
+        keyboard, anything passed as `sources=` or attach()ed) are NOT deinit'd, only dropped:
+        they belong to their owner (find_pads(), the caller). Idempotent; afterwards the instance polls as an empty player
         (state 0), so a stray poll() is harmless."""
         keys = self._keys
         self._keys = None                    # first: poll() must never touch a released scanner
@@ -579,6 +586,11 @@ class Buttons:
         self._ios = []
         self._pairs = []
         self._active_low = True              # the polling branch with no pairs reads raw 0
+        for s in self._own:
+            d = getattr(s, "deinit", None)
+            if d is not None:
+                d()
+        self._own = []
         self._sources = []
         self.state = self.prev = self._down = self._up = self._hw = 0
 
