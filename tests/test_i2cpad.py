@@ -284,3 +284,23 @@ def test_gamepadqt_stick_directions_match_the_physical_stick():
     assert pad.read() == I.UP
     i2c.adc[15] = 1023
     assert pad.read() == I.DOWN
+
+
+def test_gamepadqt_axis_values():
+    # Buttons.axis() reads the stick too: right and down positive, whatever the ADC's own direction.
+    i2c = FakeSeesawStick()
+    pad = P.I2CPad(P.PRESETS["gamepadqt"], i2c)
+    pad.read()
+    assert (pad.axis(I.LX), pad.axis(I.LY)) == (0, 0)
+    i2c.adc[14] = 0                                   # pushed fully RIGHT (pin 14 reads low)
+    i2c.adc[15] = 1023                                # and fully DOWN
+    pad.read()
+    assert (pad.axis(I.LX), pad.axis(I.LY)) == (127, 127)
+    i2c.adc[14] = 507 + 120                           # a little LEFT: inside the direction
+    i2c.adc[15] = 501                                 # threshold, past the axis deadzone
+    assert pad.read() == 0
+    assert pad.axis(I.LX) < 0 and pad.axis(I.LY) == 0
+    assert pad.axis(I.RX) == 0
+    b = I.Buttons(sources=[pad])
+    b.poll()
+    assert b.axis(I.LX) == pad.axis(I.LX)

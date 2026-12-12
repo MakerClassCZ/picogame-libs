@@ -37,7 +37,8 @@
 # carries "axes" = ((register, low_direction, high_direction), ...) and "adead", the deadzone's
 # half-width in ADC counts. Each axis is one extra I2C round trip per poll, and its CENTRE is
 # measured once at attach rather than assumed, so a stick reaches a game as ordinary
-# UP/DOWN/LEFT/RIGHT and no game code knows the difference.
+# UP/DOWN/LEFT/RIGHT and no game code knows the difference. Buttons.axis() reads how far it is
+# pushed: 0 inside half the deadzone, then -127..127 to the rail ("afull", the ADC's top count).
 #
 # MULTIPLAYER: find_pads("qwstpad") -> one source per pad found on the preset's addresses,
 # ready for Buttons(sources=[pad]) per player; each pad lights its player-number LED (presets
@@ -47,6 +48,19 @@
 import os
 
 import picogame_input as _pi
+
+
+def _scale(v, mid, dead, full):
+    """A raw reading -> -127..127 around a measured centre `mid`: 0 within +/-`dead`, then a straight
+    line from the deadzone's edge to the rail (0 or `full`) on each side, since the centre is rarely
+    mid-range."""
+    if v > mid + dead:
+        r = full - mid - dead
+        return min(127, (v - mid - dead) * 127 // r) if r > 0 else 127
+    if v < mid - dead:
+        r = mid - dead
+        return -min(127, (mid - dead - v) * 127 // r) if r > 0 else -127
+    return 0
 
 # preset = a parsed recipe dict; "addrs" lists the addresses find_pads() scans, "led" is an
 # optional (register, (bit1..bit4), inverted) player-LED spec.
@@ -100,6 +114,7 @@ PRESETS = {
         "axes": ((b"\x09\x15", _pi.RIGHT, _pi.LEFT),    # pin 14, horizontal
                  (b"\x09\x16", _pi.UP, _pi.DOWN)),      # pin 15, vertical
         "adead": 170,                                 # half-width of the deadzone, in ADC counts
+        "afull": 1023,                                # the ADC's top count (10-bit)
     },
 }
 
@@ -226,8 +241,13 @@ class I2CPad:
         self._misses = 0
         self._axes = recipe.get("axes") or ()
         self._adead = recipe.get("adead") or 170
+        self._afull = recipe.get("afull") or 1023
         self._abuf = bytearray(2)
         self._acentre = None
+        # per axis: (Buttons axis index, sign); a low reading is negative when it means LEFT or UP
+        self._aidx = [(_pi.LX if (neg | pos) & (_pi.LEFT | _pi.RIGHT) else _pi.LY,
+                       1 if neg & (_pi.LEFT | _pi.UP) else -1) for _r, neg, pos in self._axes]
+        self._aval = [0, 0]
         self.mapped = 0
         for _b, log in recipe["map"]:
             self.mapped |= log
@@ -294,6 +314,8 @@ class I2CPad:
                 if mid is None:
                     continue
                 v = self._axis(reg)
+                idx, sign = self._aidx[i]
+                self._aval[idx] = sign * _scale(v, mid, dead >> 1, self._afull)
                 if v < mid - dead:
                     axis_state |= neg
                 elif v > mid + dead:
@@ -302,6 +324,7 @@ class I2CPad:
             self._misses += 1
             if self._misses >= 8:
                 self._mask = 0
+                self._aval[0] = self._aval[1] = 0
             return self._mask
         self._misses = 0
         state = 0
@@ -315,6 +338,11 @@ class I2CPad:
                 m |= log
         self._mask = m
         return m
+
+    def axis(self, n):
+        """Analogue axis n (picogame_input.LX or LY) as -127..127 from the last read(), 0 for any
+        other axis or a pad without a stick."""
+        return self._aval[n] if n < 2 else 0
 
     def led(self, n, on):
         """Player LED n (1-4) on/off — presets with a `led` spec only, no-op otherwise."""

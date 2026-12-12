@@ -41,6 +41,12 @@ _FMASK = const((1 << 29) - 1)     # poll counter period: stays a small int, wrap
 # under mpy-cross ("can't assign to expression") - even though CPython/the sim tolerate it.
 ALL = (1 << _NBITS) - 1
 
+# Analogue axes for Buttons.axis(): two sticks (-127..127, left/up negative) and two triggers
+# (0..127). With no analogue source moved, LX/LY follow the D-pad and LT/RT follow L2/R2.
+LX, LY, RX, RY, LT, RT = range(6)
+_AXIS_BITS = ((LEFT, RIGHT), (UP, DOWN), (0, 0), (0, 0), (0, L2), (0, R2))
+
+
 # name -> mask, for parsing the settings.toml PICOGAME_BUTTONS string
 NAMES = {"UP": UP, "DOWN": DOWN, "LEFT": LEFT, "RIGHT": RIGHT, "A": A, "B": B, "X": X, "Y": Y,
          "L1": L1, "L2": L2, "R1": R1, "R2": R2, "START": START, "SELECT": SELECT}
@@ -175,6 +181,7 @@ class Buttons:
     # expose the constants as attributes too (btns.LEFT etc.)
     UP, DOWN, LEFT, RIGHT, A, B, X, Y = UP, DOWN, LEFT, RIGHT, A, B, X, Y
     L1, L2, R1, R2, START, SELECT, ALL = L1, L2, R1, R2, START, SELECT, ALL
+    LX, LY, RX, RY, LT, RT = LX, LY, RX, RY, LT, RT
 
     def __init__(self, profile=None, pull=None, prefer_keypad=True, debounce_s=0.02, matrix=None,
                  usb=None, sources=None):
@@ -315,6 +322,21 @@ class Buttons:
                     self._mapped |= pad.mapped
             except Exception as e:
                 _debug("input: tilt pad not attached ->", repr(e))
+
+        # Analogue sticks on the board's own ADC pins (a PyGamer's thumbstick). On by itself when the
+        # board names JOYSTICK_X and JOYSTICK_Y, because a stick wired under those names is there to
+        # steer; PICOGAME_STICKPAD = "0" stops it. See picogame_stickpad.
+        spec = os.getenv("PICOGAME_STICKPAD")
+        if spec is None and hasattr(board, "JOYSTICK_X") and hasattr(board, "JOYSTICK_Y"):
+            spec = ""
+        if spec is not None and str(spec) != "0":
+            try:
+                import picogame_stickpad
+                for pad in picogame_stickpad.attach(spec):
+                    self._sources.append(pad)
+                    self._mapped |= pad.mapped
+            except Exception as e:
+                _debug("input: stick pad not attached ->", repr(e))
         if usb is False:
             return
         if usb is None:
@@ -485,6 +507,29 @@ class Buttons:
 
     def just_released(self, mask=ALL):
         return (self._up & mask) != 0
+
+    def axis(self, n=LX):
+        """How far analogue axis `n` is pushed, as of the last poll(): LX, LY, RX, RY read -127..127
+        (left and up negative), LT and RT read 0..127. Of the sources with an analogue reading (a
+        stick, a pad's thumbstick) the one pushed furthest wins. With none pushed, the axis follows
+        the buttons at full scale: the D-pad for LX/LY, L2/R2 for LT/RT. So a game that steers by
+        axis() still plays on a D-pad, a keyboard or a script."""
+        v = 0
+        for s in self._sources:
+            f = getattr(s, "axis", None)
+            if f is not None:
+                a = f(n)
+                if a * a > v * v:
+                    v = a
+        if v:
+            return v
+        lo, hi = _AXIS_BITS[n]
+        st = self.state
+        if st & hi:
+            return 127
+        if st & lo:
+            return -127
+        return 0
 
     def has(self, mask=ALL):
         """True if the active profile actually maps (this board physically has) the given button(s).

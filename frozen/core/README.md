@@ -21,7 +21,7 @@ FROZEN_MPY_DIRS += $(TOP)/frozen/picogame-libs/frozen/core
 | Accelerometer as a D-pad | `picogame_tiltpad` |
 
 Every module a frozen one needs is frozen too; the modules they import only when present
-(`picogame_debug`, the USB, I2C and shift-register pads) can be copied to `CIRCUITPY/lib` when a
+(`picogame_debug`, the USB, I2C, shift-register and stick pads) can be copied to `CIRCUITPY/lib` when a
 board has that hardware. Any other module a game needs goes to `CIRCUITPY/lib` as usual.
 
 **Frozen modules come before `/lib`** on `sys.path` (`['', '/', '.frozen', '/lib']`). To try a
