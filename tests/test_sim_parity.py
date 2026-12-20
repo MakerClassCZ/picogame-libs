@@ -73,6 +73,45 @@ def test_stripdraw_ignores_scene_view():
     assert rows and (min(rows), max(rows)) == first, rows
 
 
+def _render_calls(sd, region):
+    d = board.DISPLAY
+    calls = []
+    sd._callback = lambda view, vx, vy, vw, vh: calls.append((vx, vy, vw, vh))
+    pg.render(d, [sd], bytearray(d.width * 8 * 2), *region)
+    return calls
+
+
+def test_stripdraw_skips_a_region_beside_it():
+    # The compositor runs the callback only when the region meets the layer's rect.
+    sd = pg.StripDraw(None, 50, 20, 40, 16)
+    for region in ((0, 20, 50, 36), (90, 20, 130, 36),       # left / right, edges touching
+                   (50, 0, 90, 20), (50, 36, 90, 60)):       # above / below
+        assert _render_calls(sd, region) == [], region
+    for region in ((0, 20, 51, 36), (89, 20, 130, 36)):      # one shared column is enough
+        assert _render_calls(sd, region), region
+
+
+def test_stripdraw_view_spans_the_region_not_the_layer():
+    sd = pg.StripDraw(None, 50, 20, 40, 16)
+    calls = _render_calls(sd, (10, 0, 200, 60))
+    assert {(vx, vw) for vx, _, vw, _ in calls} == {(10, 190)}
+    assert calls[0][1] == 20 and calls[-1][1] + calls[-1][3] == 36, "rows are clipped to the layer"
+
+
+def test_narrow_sky_and_scanlines_stay_inside_their_rect():
+    import picogame_fx as fx
+    scene, d = _scene()
+    scene.refresh()
+    bg = _host.fb[0]
+    white = pg.rgb565(255, 255, 255)
+    fx.Sky(scene, 40, 10, 60, 20, white, white)
+    fx.Scanlines(scene, 120, 10, 60, 20, step=2, dark=white)
+    scene.refresh()
+    cols = {x for y in range(d.height) for x in range(d.width) if _host.fb[y * d.width + x] != bg}
+    assert cols and min(cols) == 40 and max(cols) < 180 and not cols & set(range(100, 120)), \
+        (min(cols), max(cols))
+
+
 def _strict_scene():
     """A --strict-dirty scene: background StripDraw(always_dirty=False) + a sprite over it."""
     pg._set_strict_dirty(True)

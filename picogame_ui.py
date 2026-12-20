@@ -388,7 +388,7 @@ class HudBar:
     def _draw(self, view, vx, vy, vw, vh):
         # view-local (0,0) == screen (vx, vy); items are stored screen-absolute, so subtract (vx,vy).
         # Fill OUR rect, not the view: as a scene layer the view spans the whole render-region
-        # width (the layer's rect gates rows only), so view.clear() would paint the bar's colour
+        # width, not just the bar's, so view.clear() would paint the bar's colour
         # right across the play area - the StripDraw gotcha this file warns about elsewhere.
         view.fill_rect(self.x - vx, self.y - vy, self.w, self.h, self.bg)
         for spr in self._icons:
@@ -399,7 +399,7 @@ class HudBar:
             if not lb.text:
                 continue
             # Clip to the BAR, not to the view: as a scene layer the view spans the whole render
-            # region width (the layer's rect only gates rows), so an over-long label would bleed
+            # region width, not just the bar's, so an over-long label would bleed
             # sideways into the play area. Fixed-cell font -> the fit is a division, and the slice
             # only happens when it really overflows (no churn on the normal path).
             fits = (self.x + self.w - lb.x) // lb.font.get_bounding_box()[0]
@@ -453,7 +453,7 @@ class TextBox:
 
     def _draw(self, view, vx, vy, vw, vh):
         # Everything is placed from the widget's own origin, never from the view's: as a scene
-        # layer the view spans the whole render-region width (the rect gates rows only), so a
+        # layer the view spans the whole render-region width, not just the panel's, so a
         # hardcoded 0/6 pins the border and the text to the SCREEN edge instead of the panel.
         x0, y0 = self.x - vx, self.y - vy
         view.fill_rect(x0, y0, self.w, self.h, self.bg)

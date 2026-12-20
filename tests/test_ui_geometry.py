@@ -17,8 +17,8 @@ def _scene():
 
 
 def test_hudbar_stays_inside_its_rect():
-    # As a SCENE LAYER the view spans the whole render region and the layer's rect gates rows
-    # only, so neither the background fill nor an over-long label may reach past the bar.
+    # As a SCENE LAYER the view spans the whole render region, not just the layer's columns,
+    # so neither the background fill nor an over-long label may reach past the bar.
     scene, d = _scene()
     bg, fg = pg.rgb565(0, 0, 60), pg.rgb565(255, 255, 255)
     bar = ui.HudBar(pg, d, bytearray(d.width * 16 * 2), 0, 0, 80, 16, bg)

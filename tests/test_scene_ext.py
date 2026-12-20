@@ -11,6 +11,9 @@ import picogame as pg
 import picogame_scene
 
 # tools/ (scene_build.py, tiled2scene.py) live in the sibling dev or public checkout.
+# They put their tree's lib/ mirror on sys.path; drop it again, or every later test module
+# would import the mirror instead of the source under test.
+_path = list(sys.path)
 _REPOS = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 for _cand in ("picogame-final", "picogame-dev", "picogame"):
     _tools = os.path.join(_REPOS, _cand, "tools")
@@ -19,6 +22,7 @@ for _cand in ("picogame-final", "picogame-dev", "picogame"):
         break
 import scene_build
 import tiled2scene
+sys.path[:] = _path
 
 
 def _mini_scene():

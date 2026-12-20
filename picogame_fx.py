@@ -508,6 +508,7 @@ class Sky:
     """
 
     def __init__(self, scene, x, y, w, h, top, bottom):
+        self.x = x
         self.y = y
         self.h = max(1, h)
         self.w = w
@@ -549,8 +550,9 @@ class Sky:
         den = hh - 1 if hh > 1 else 1                   # so the last row reaches `bottom` exactly
         r0 = self._rx0
         if r0 is None:
-            self._rx0 = array.array("H", bytes(2 * hh))            # x0 = 0: from the view's left edge
-            self._rx1 = array.array("H", [0xFFFF] * hh)            # x1 = huge: clipped to the view width
+            # The view can be wider than the band: every span covers only the band's own columns.
+            self._rx0 = array.array("H", [max(0, self.x)] * hh)
+            self._rx1 = array.array("H", [max(0, self.x + self.w)] * hh)
             self._rt = array.array("H", bytes(2 * hh))
             self._rb = array.array("H", bytes(2 * hh))
             self._rc = array.array("H", bytes(2 * hh))
@@ -595,6 +597,7 @@ class Scanlines:
     `step`=2 darkens every other line; `dark` is the checker colour written on those rows."""
 
     def __init__(self, scene, x, y, w, h, step=2, dark=pg.rgb565(0, 0, 0)):
+        self.x = x
         self.y = y
         self.step = step
         # Precompute a 1px-tall dither ROW (checker of `dark` over a transparent index 0). Darkening a
@@ -616,8 +619,9 @@ class Scanlines:
         row = self._row
         blit = view.blit
         step = self.step
+        x0 = self.x - vx                                # the view starts at the region's left edge, not ours
         for ly in range((-vy) % step, vh, step):        # stride straight to the aligned rows (no per-row modulo)
-            blit(row, 0, ly)                            # one blit per darkened scanline (checker dither)
+            blit(row, x0, ly)                           # one blit per darkened scanline (checker dither)
 
 
 class InvertFlash:
