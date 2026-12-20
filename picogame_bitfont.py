@@ -6,7 +6,6 @@
 # if RAM is tight, fall back to picogame_font + terminalio instead.
 #
 # Font art derived from python-ugame/circuitpython-stage (MIT, (c) Radomir Dopieralski); repacked.
-# (Ecosystem layer -> attribute in THIRD_PARTY.md; not the pristine picogame-libs bundle.)
 #
 #   import picogame_bitfont as bf
 #   bmp, w, h = bf.render_text(pg, "SCORE 0")             # white text, dark outline, transparent bg

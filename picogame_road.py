@@ -1,5 +1,5 @@
-# picogame_road: the missing wrapper around the native racing-road pair (pg.road_edges +
-# Canvas.road) - the same job picogame_mode7.Camera does for Canvas.mode7: nobody should
+# picogame_road: the wrapper around the native racing-road pair (picogame3d.road_edges +
+# picogame3d.road) - the same job picogame_mode7.Camera does for mode7: nobody should
 # hand-feed Q16/Q20 fixed-point tables from the reference. Owns everything the raw pair leaves
 # to the caller: the per-row perspective tables (hw/tab), cfg from HUMAN units (curve periods in
 # world units, swing in pixels), the int32-safe phase wrap (power-of-two periods, dist wrapped by

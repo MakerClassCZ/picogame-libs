@@ -111,7 +111,7 @@ def masks(mask_list, color):
     hands back a finished Bitmap) and `atlas` (which wants raw 0/1 buffers nothing else
     produces) - animated or multi-state mask art needed it and every game re-derived it.
 
-        bm = shp.masks(["..#..", ".###.", "#####"], SPARK)   # 3-frame animation
+        bm = shp.masks([[".#."], ["###"], ["#.#"]], SPARK)   # 3-frame animation
         spr = pg.Sprite(bm, x, y); spr.frame = 2
     """
     n = len(mask_list)

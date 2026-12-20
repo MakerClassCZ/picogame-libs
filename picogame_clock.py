@@ -91,7 +91,8 @@ class Clock:
     dt granularity is 1 ms (immaterial at 30-60 fps). `fps` is used as an integer >= 1 (a fractional
     fps below 1 isn't representable on the ms rate model and runs uncapped). Uncapped mode (fps=0)
     can return dt==0.0 on a sub-millisecond frame (e.g. a trivial loop in the desktop sim) - guard
-    `x / dt` if you rely on it.
+    `x / dt` if you rely on it. dt never exceeds `max_dt`, so a stall slows the game instead of
+    jumping it.
     """
 
     def __init__(self, fps=30, max_dt=0.1):

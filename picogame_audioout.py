@@ -4,15 +4,16 @@
 # Returns an AudioOut-like object with the usual `.play(sample_or_mixer)` / `.deinit()` API
 # (audiopwmio.PWMAudioOut and audiobusio.I2SOut both have it), so the Mixer/Synthesizer code
 # above it is identical on every board. Selection order:
-#   1. explicit `pin`               -> PWM on that pin (caller override)
+#   1. explicit `pin`               -> PWM (or the true DAC) on that pin (caller override)
 #   2. board.I2S_BCLK + a TLV320 DAC -> I2S (Fruit Jam: audiobusio.I2SOut + adafruit_tlv320)
-#   3. board.AUDIO/SPEAKER/BUZZER    -> PWM (PicoPad/PicoSystem/...) or the true DAC (SAMD51)
+#   3. PICOGAME_AUDIO (settings.toml), else board.AUDIO/SPEAKER/BUZZER
+#                                    -> PWM (PicoPad/PicoSystem/...) or the true DAC (SAMD51)
 #   4. nothing                       -> raise (caller decides: Audio raises, Synth goes silent)
 #
 # Fruit Jam I2S needs the TLV320DAC3100 configured over I2C first, so the `adafruit_tlv320` +
 # `adafruit_bus_device` drivers must be present in CIRCUITPY/lib (install from the Adafruit library
-# bundle / circup - NOT bundled with picogame). If they're absent this path silently falls back, so
-# games still run (just no sound on the Fruit Jam). Output target (headphone/speaker/both) is
+# bundle / circup - NOT bundled with picogame). If they're absent this path falls back to step 3;
+# the Fruit Jam has no analogue pin, so there Audio raises and Synth goes silent. Output target (headphone/speaker/both) is
 # `PICOGAME_AUDIO_OUT` in settings.toml (default headphone). No external MCLK (BCLK-derived PLL).
 import os
 import board
@@ -100,7 +101,7 @@ def _try_i2s(sample_rate):
 
 def _make_analog(pin):
     """Analogue output on a speaker pin: PWM where the firmware has it, the chip's true DAC where
-    it does not. A board with a real DAC (SAMD51: PyBadge, PyGamer, Feather/Metro M4) carries
+    it does not. SAMD51 boards (PyBadge, PyGamer, Feather/Metro M4) carry
     audioio and NOT audiopwmio, so picking by what the firmware actually has keeps one code path
     for every analogue board instead of a per-board table."""
     p = _resolve_pwm_pin(pin)
@@ -111,7 +112,7 @@ def _make_analog(pin):
     try:
         import audiopwmio
     except ImportError:
-        import audioio                 # the firmware carries one or the other, never both
+        import audioio                 # no PWM audio in this firmware: use the chip's true DAC
         _debug("audioout: true DAC (audioio) on", p)
         return audioio.AudioOut(p)
     return audiopwmio.PWMAudioOut(p)

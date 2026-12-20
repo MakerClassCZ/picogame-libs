@@ -23,9 +23,9 @@
 # THIS FILE is one theme: its own synthesis helpers (_crack/_body/_fall/...), its voice
 # recipes, its Kit (the named methods + the vocabulary priority numbers).
 #
-# Palette ("Fat Arcade Lite"): tonal cues (blip/coin/powerup/zap/pew/jump) = one note on
+# Palette ("Fat Arcade Lite"): tonal cues (blip/coin/powerup/zap/pew/jump) = notes on
 # a baked FAT table (square lead + saw an octave below, always low-passed); impacts
-# (hit/hurt/boom) = a noise crack + a ring-mod 2f/3f body graded by pitch+length;
+# (hit/hurt/boom) = a noise crack + a noise smear (hurt: a tone falling ~10 semitones);
 # explosion = one aperiodic bend-smear noise crack. Everything stays in the PicoPad
 # speaker's band (~200 Hz-5 kHz); at most ~2 voices sound at once. ~3 KB, no big tables.
 #
@@ -36,7 +36,7 @@
 # code): classes blip(UI) < pew/zap/jump/hit(Feedback) < hurt < coin/boom(Event) <
 # powerup/explosion(Scene). A scene event holds a protected window during which lower
 # classes are dropped, so a hit spam can't erase a boss explosion. hurt = "the hit was ON
-# YOU". hit pitch-rotates +-2 st per fire (anti-fatigue, rotate=False). Windows assume 30 fps.
+# YOU". hit rotates its brightness over 3 steps per fire (anti-fatigue, rotate=False). Windows assume 30 fps.
 
 import picogame_synth as snd
 
@@ -232,7 +232,7 @@ if AVAILABLE:
             self._play("coin")
 
         def powerup(self):
-            """Scene: "your state improved" (level/wave clear, upgrade). Protected 180 ms."""
+            """Scene: "your state improved" (level/wave clear, upgrade). Protected for 5 frames."""
             self._play("powerup")
 
         def zap(self):
@@ -266,7 +266,7 @@ if AVAILABLE:
 
         def hurt(self):
             """Feedback+: "the hit was ON YOU" - the player-took-damage decision cue.
-            Darker and a fifth below hit; may interrupt a plain hit, never the reverse."""
+            A crack and a tone falling ~10 semitones; may interrupt a plain hit, never the reverse."""
             self._play("hurt")
 
         def boom(self):
@@ -274,7 +274,7 @@ if AVAILABLE:
             self._play("boom")
 
         def explosion(self):
-            """Scene: the big one (player/boss death, bomb). Protected 600 ms - lower
+            """Scene: the big one (player/boss death, bomb). Protected for 18 frames (600 ms at 30 fps) - lower
             classes are dropped while it plays out."""
             self._play("explosion")
 

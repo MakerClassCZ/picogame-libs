@@ -16,7 +16,7 @@
 # could bind an unrelated device — unlike USB HID, which self-describes):
 #   PICOGAME_I2CPAD = "qwstpad"           # a preset, default address
 #   PICOGAME_I2CPAD = "qwstpad@0x23"      # a preset at a specific address
-#   PICOGAME_I2CPAD = "qwstpad;qwstpad@0x23"   # several pads = local multiplayer
+#   PICOGAME_I2CPAD = "qwstpad;qwstpad@0x23"   # several pads, all OR'd into ONE player
 #   PICOGAME_I2CPAD = "addr=0x20 read=:1 inv=1 UP=0 DOWN=1 LEFT=2 RIGHT=3 A=4 B=5"
 #                                         # full recipe (here: a PCF8574 with 6 buttons)
 #   PICOGAME_I2C = "GP4,GP5"              # bare boards only: SDA,SCL pins. Boards with a
@@ -420,7 +420,7 @@ def attach(spec, i2c=None):
 
 
 def find_pads(preset="qwstpad", i2c=None):
-    """All pads of a preset on the bus, in address order — one source per player."""
+    """All pads of a preset on the bus, in address order ([] if none) — one source per player."""
     recipe = PRESETS[preset]
     if i2c is None:
         i2c = _bus()

@@ -48,6 +48,7 @@ class OptionsMenu:
         {"key": "vol",  "label": "Volume",     "kind": "stepper", "value": 7, "min": 0, "max": 10}
         {"key": "snd",  "label": "Sound",      "kind": "toggle",  "value": True}
         {"key": "done", "label": "Start",      "kind": "action"}
+    Optional: a choice row's start index "i" (0), a stepper's "step" (1), "min" (0) and "max" (99).
     Read a value any time with `m.value("diff")`. Call `m.show()` once; `scene.refresh()` paints it.
 
     The row list is not fixed: `set_rows(rows, sel=0)` swaps it wholesale - a sub-level's rows and
@@ -72,7 +73,7 @@ class OptionsMenu:
         self.active = False
 
     def set_rows(self, rows, sel=0):
-        """Replace the rows and repaint - the whole-list rebuild a growing menu does (recruit a unit,
+        """Replace the rows and show() the menu - the whole-list rebuild a growing menu does (recruit a unit,
         a player joins, stock changes), and the way to swap in a sub-level's rows and back. New rows
         are normalised like the constructor's, so they may omit `i`/`value`."""
         self.rows = rows

@@ -1,6 +1,6 @@
 # picogame audio helper: thin convenience layer over CircuitPython's audio stack
-# (audiopwmio + audiocore + audiomixer) for the PicoPad's PWM audio,
-# no firmware changes - those modules are enabled by default on RP2040.
+# (audiocore + audiomixer) over the board's output (picogame_audioout: PWM, I2S or a DAC).
+# Audio() raises RuntimeError on a board with no output.
 #
 # A Mixer lets sound effects overlap and play under music. IMPORTANT: every
 # sample (WaveFile / RawSample) must match the Mixer's format
@@ -50,7 +50,7 @@ class Audio:
         return voice
 
     def sfx(self, sample, volume=1.0):
-        """Fire-and-forget sound effect on a free sfx voice."""
+        """Fire-and-forget sound effect on the next sfx voice (round-robin: it cuts what that voice plays)."""
         return self.play(sample, loop=False, volume=volume)
 
     def music(self, sample, loop=True, volume=1.0):
@@ -68,7 +68,7 @@ class Audio:
         self.mixer.voice[self.music_voice].stop()
 
     def deinit(self):
-        """Release the PWM audio pin (board.AUDIO is a singleton). Call when tearing down a scene that
+        """Release the audio output. Call when tearing down a scene that
         built its own Audio, or the NEXT Audio() raises 'pin in use'."""
         try:
             self.out.deinit()
@@ -85,7 +85,7 @@ class Audio:
 
 def tone(frequency=440, ms=120, sample_rate=22050, volume=0.6):
     """Build a short square-wave RawSample (no .wav file needed) for testing /
-    simple beeps. Matches a mono 16-bit signed Mixer."""
+    simple beeps. Matches a mono 16-bit signed Mixer of the same `sample_rate`."""
     import array
     import math
     n = max(1, int(sample_rate * ms / 1000))

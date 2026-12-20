@@ -31,7 +31,7 @@ def wait(frames):
 
 
 def over(frames, fn):
-    """Call fn(t) each frame with t going 0..1 over `frames` frames (generic tween)."""
+    """Call fn(t) each frame with t going 1/frames..1 over `frames` frames (generic tween)."""
     for i in range(1, frames + 1):
         fn(i / frames)
         yield

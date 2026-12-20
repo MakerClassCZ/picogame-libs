@@ -76,7 +76,7 @@ class View:
         return self.points.get(name)
 
     def in_zone(self, x, y, tag=None):
-        """First zone (tag, x, y, w, h) containing (px, py) [matching tag], or None."""
+        """First zone (tag, x, y, w, h[, data]) containing the point (x, y) [matching tag], or None."""
         for z in self.zones:
             if tag is not None and z[0] != tag:
                 continue
@@ -461,7 +461,8 @@ class Game:
 
     def load(self, name=None, at=None):
         """Build the View for level `name` (default: start). Drop every reference to the previous
-        View (and call gc.collect()) BEFORE this, so its scene is freed first."""
+        View (and call gc.collect()) BEFORE this, so its scene is freed first. `at` = a point name: the
+        sprite named "player" is moved there."""
         name = name or self.start
         lv = self.level(name)
         v = load(self.pg, lv, display=self.display, strip_h=self.strip_h, font=self.font,

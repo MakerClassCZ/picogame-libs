@@ -24,8 +24,8 @@
 # `sprite.data` for per-entity state - the pool NEVER reads or writes it, so pre-allocating one
 # dict per slot at start-up and only mutating it keeps a pool allocation-free.
 #
-# A recycled slot comes back in its BASELINE look - the blit effect, scale/angle, frame and
-# flips are restored to how the sprites looked at the FIRST spawn(), so last life's hit-flash
+# A recycled slot comes back in its BASELINE look - flash/tint/dither/shadow, scale/angle, frame
+# and flips (NOT `add` or `transpose`) are restored to how the sprites looked at the FIRST spawn(), so last life's hit-flash
 # (or a death scale-up) never leaks into the next spawn, while the usual set-up right after
 # construction (`for e in enemies.items: e.flip_y = True`) is kept - it happens before anything
 # is spawned. Reconfigure the sprites later? Call `baseline()` once to re-snapshot.
@@ -84,10 +84,10 @@ class Pool:
     def spawn(self):
         """Take the first free slot, show it and return its sprite (or None if full).
 
-        The slot is handed back in its BASELINE look (see `baseline()`): the blit effect,
+        The slot is handed back in its BASELINE look (see `baseline()`): flash/tint/dither/shadow,
         scale/angle, frame and flips are restored to what they were at the first spawn(),
-        so a rock recycled from an exploding one is not still flashing white. Only `.data`
-        and position are the caller's to set."""
+        so a rock recycled from an exploding one is not still flashing white. `.data`,
+        position, `add` and `transpose` are the caller's to set."""
         al = self.alive
         if self._live == len(al):          # full: skip the scan (the usual case for a spammed
             return None                    #  bullet pool, and the slowest one before this)

@@ -85,8 +85,8 @@ def _kbd_candidates(dev):
     config descriptor: HID class 03, boot-interface protocol 01 = keyboard. The pair the
     descriptor helpers would pick goes FIRST - but on some combo dongles that official boot
     interface is a DEAD channel and the real keystrokes flow on a sibling keyboard interface
-    (seen on a Rapoo 2.4G receiver: iface 1/ep 0x82 silent, iface 2/ep 0x83 live), which is
-    the fix is the PICOGAME_USBKBD_EP setting (see the module header)."""
+    (seen on a Rapoo 2.4G receiver: iface 1/ep 0x82 silent, iface 2/ep 0x83 live); the fix is
+    the PICOGAME_USBKBD_EP setting (see the module header)."""
     cands = []
     try:
         cfg = bytearray(256)

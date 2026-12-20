@@ -7,11 +7,11 @@
 # picogame_audio; this is the synthesis path.)
 #
 #   import picogame_synth as snd
-#   s = snd.Synth()                                   # board.AUDIO, PWM out
+#   s = snd.Synth()                                   # the board's output (picogame_audioout)
 #   beep = snd.note(72, snd.SQUARE, decay=0.08)       # an SFX (build once)
 #   s.sfx(beep)                                       # fire it (retriggers cleanly)
 #
-# Uses synthio + audiopwmio + audiomixer when the firmware has them (both our boards do).
+# Uses synthio + audiomixer when the firmware has them.
 # SAFE ON AUDIO-LESS FIRMWARE: if those modules are missing, importing this lib still works
 # and the whole API degrades to silent no-ops (Synth/Drone/note/load_midi all accept the same
 # args and return inert values). ALSO SAFE ON A TIGHT HEAP: if Synth() itself fails mid-init
@@ -107,7 +107,7 @@ __all__ = ("AVAILABLE", "SINE", "SAW", "TRIANGLE", "SQUARE", "NOISE", "RAMP",
 
 
 # RAMP: a 2-sample LFO shape; with once=True the LFO interpolates max->min LINEARLY over
-# 1/rate seconds - a clean ramp (pitch_bend(waveform=RAMP) = straight glide vs sine wobble).
+# 1/rate seconds - a clean ramp (pitch_bend(waveform=RAMP) = straight glide vs triangle wobble).
 RAMP = array.array("h", [32767, -32768]) if AVAILABLE else None
 
 
@@ -142,13 +142,14 @@ def note(midi, waveform=None, attack=0.005, decay=0.06, sustain=0.0, release=0.0
 
 
 def pitch_bend(semitones, ms, waveform=None, once=True):
-    """An LFO for note `bend`: slide by `semitones` over `ms` ms (e.g. a laser zap).
-    Default LFO shape is a sine (a wobble); pass waveform=RAMP for a straight glide."""
+    """An LFO for note `bend`, lasting `ms` ms. waveform=RAMP: a straight glide from `semitones`
+    above the note to `semitones` below it (a laser zap). Default: a triangle wobble of the same
+    range. `once=True` runs it once and holds the end."""
     return synthio.LFO(waveform=waveform, rate=1000.0 / ms, scale=semitones / 12.0, once=once)
 
 
 class Synth:
-    """PWM audio out -> a mixer with a music voice + a synth voice for SFX.
+    """Audio out -> a mixer with a music voice + a synth voice for SFX.
 
     Init is self-guarding: on a heap too tight for the mixer buffers (MemoryError) or a
     claimed pin, the instance degrades to silent no-ops instead of raising - the game runs
@@ -352,7 +353,9 @@ class Drone:
 
 
 def load_midi(path, sample_rate=22050, waveform=None, envelope=None, tempo=120, ppqn=240):
-    """Load a .mid file as a synthio.MidiTrack to play on the music voice (Synth.music)."""
+    """Load a .mid file as a synthio.MidiTrack to play on the music voice (Synth.music).
+    Only the first track is read. Pass `ppqn` (the file's ticks per quarter) and `tempo` (BPM):
+    neither is taken from the file."""
     with open(path, "rb") as f:
         if f.read(4) != b"MThd":
             f.seek(0)

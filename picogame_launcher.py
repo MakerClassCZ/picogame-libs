@@ -4,7 +4,9 @@
 #   picogame.json  (extended; "apps":[{title,entry,icon,author,category,players,desc}, ...] -> N apps
 #                   in one folder; a flat {title,entry,...} = one app)
 #   metadata.json  (FruitJamOS-compatible: {title, icon}; also accepts manifest.json) -> one app (entry=code.py)
+#   game.json      (data-driven game: name, icon and an optional "launcher" block) -> one app
 #   code.py exists -> one app named after the folder            (back-compat with the old flat scan)
+# A `picogame_<name>.py` directly in a root is an app too.
 #
 # Icons: an app's `icon` (relative to its folder) is loaded from a small BMP (BI_RGB 1/4/8/24/32-bit;
 # export BI_RGB, not BI_BITFIELDS) into an RGB565 Bitmap for the preview; missing/unreadable/oversize
@@ -63,8 +65,8 @@ class App:
 
 # --------------------------------------------------------------------------- BMP -> RGB565 Bitmap
 def load_bmp(path):
-    """Minimal BMP reader (BI_RGB, 8/24/32-bit; bottom-up or top-down) -> RGB565 pg.Bitmap, or None.
-    For small icon.bmp files; not a general image loader."""
+    """Minimal BMP reader (BI_RGB, 1/4/8/24/32-bit; bottom-up or top-down) -> RGB565 pg.Bitmap, or None.
+    For small icon.bmp files (a side <= 128 px, at most 96*96 pixels); not a general image loader."""
     try:
         f = open(path, "rb")
     except Exception:
@@ -172,7 +174,8 @@ def _apps_in(folder, tag=""):
     gj = _game_json(folder + "/game.json")
     if gj is not None:
         # a data-driven game: name/icon + an optional "launcher" block live in game.json itself,
-        # read with the streaming walker (a few hundred bytes, the levels are never parsed)
+        # read with the streaming walker (it stops early only when all three keys come before the
+        # levels; a file without "launcher" is walked to its end, one level at a time)
         lb = gj.get("launcher") if isinstance(gj.get("launcher"), dict) else {}
         return [App(folder, lb.get("entry", "code.py"), gj.get("name") or name, gj.get("icon"),
                     lb.get("author", ""), lb.get("category", tag), _players(lb), lb.get("desc", ""))]

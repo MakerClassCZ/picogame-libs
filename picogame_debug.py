@@ -17,7 +17,7 @@
 #       scene.refresh()
 #
 # Overlay RAM cost: ONE small PAL8 text bitmap (~ w*h bytes ~= 1.3 KB for the full label),
-# replaced (old one GC'd) on change - never cached, never re-rendered per frame.
+# its buffer reused - re-rendered on change, never per frame.
 
 import gc
 import time

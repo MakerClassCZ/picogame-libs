@@ -1,7 +1,7 @@
 # picogame_ui: the UI scaffolding the ergonomics review found missing - a
 # camera-independent HUD label, a multi-line text box, and a cursor menu. Built on
 # the new Scene `fixed` layer (SceneLabel) + the universal pg.render path (TextBox/
-# Menu). See ENGINE_ERGONOMICS.md.
+# Menu).
 #
 #   import picogame_ui as ui
 #   score = ui.SceneLabel(scene, pg, font, 4, 4, white, black)   # pinned over a scroll
@@ -11,7 +11,7 @@
 #   box.draw(scene.display, bufA, ["Villager:", "Beware the slimes."])
 #
 #   menu = ui.Menu(pg, font, 8, 160, ["ATTACK", "MAGIC", "FLEE"], white, navy)
-#   pick = menu.tick(btn); menu.draw(scene.display, bufA)      # pick>=0 on confirm
+#   pick = menu.tick(btn); menu.draw(scene.display, bufA)      # None | index | CANCEL
 #
 # Lifecycle rule for the Scene* widgets: RECURRING UI (a HUD label, the battle menu) = build ONCE
 # and toggle with set("")/hide()/show() - never re-create per visit. ONE-SHOT UI (a tutorial hint,
@@ -81,9 +81,8 @@ def text_width(font, text):
 
 def centred(text, chars):
     """`text` padded with spaces to `chars` cells, centred - the SceneLabel.reserve() centring
-    idiom. Use THIS, not `str.center()`: str.center is compiled out of CircuitPython (it needs
-    MICROPY_PY_BUILTINS_STR_CENTER, an EXTRA_FEATURES build), so it works in the sim and raises
-    AttributeError on the device."""
+    idiom. Longer text is cut to `chars`. Unlike `str.center()` it also works on small builds, where
+    CircuitPython leaves str.center out."""
     n = len(text)
     if n >= chars:
         return text[:chars]
@@ -414,7 +413,7 @@ class HudBar:
         """An icon Sprite (heart, gauge) blitted into the bar at its own x/y on draw().
 
         The band is composited with `Canvas.blit`, which carries only frame + flips: an icon's
-        `scale`, `angle`, `transpose` and blit effects (flash/tint/dither/shadow) are IGNORED
+        `anchor`, `scale`, `angle`, `transpose` and blit effects (flash/tint/dither/shadow/add) are IGNORED
         here (a probe agent lost a transposed HUD compass to this, silently). Bake the rotated
         or scaled look as frames instead - `shapes.poly_frames` / `masks` - and step `frame`."""
         self._icons.append(sprite)
@@ -501,8 +500,8 @@ def _seq_eq(a, b):
 def _menu_step(btn, sel, top, rows, n, paged):
     """Shared cursor + scroll/paging math for both menus (immediate Menu and scene-layer SceneMenu),
     so they navigate identically. Returns (new_sel, new_top, action) where action is "A" (confirm),
-    "B" (cancel) or None (still navigating). paged: window jumps a whole page at the edges (cheap -
-    most moves keep `top`); else a line scroll (a full repaint per step)."""
+    "B" (cancel) or None (still navigating). paged: window jumps a whole page at the edges; else a
+    line scroll."""
     if n == 0:                                        # empty menu -> nothing to navigate
         return sel, top, None
     if btn.repeat(btn.DOWN):                          # auto-repeat while held
@@ -559,12 +558,8 @@ class Menu:
     when held. If there are more items than `rows`, the list scrolls to keep the cursor in
     view (default `rows=None` shows them all - no scroll). `draw()` renders a '>' marker.
 
-    `paged=True` (default) advances the window a whole PAGE at a time at the edges instead of
-    one line: moving within a page is a cheap 2-row repaint, and only crossing a page boundary
-    triggers a full-box repaint. On this hardware a line-by-line scroll repaints the WHOLE box
-    every step (the panel can't be hardware-scrolled and the display can't be read back), so
-    paging is dramatically snappier on long, near-full-screen lists. Pass paged=False for the
-    classic line scroll (smoother-looking, but a full repaint per step) on short lists."""
+    `paged=True` (default) advances the window a whole PAGE at a time at the edges; paged=False
+    scrolls it by one line. Either way a cursor move repaints the whole box once."""
 
     def __init__(self, pg, font, x, y, items, fg, bg, *, title=None, rows=None, width=None,
                  paged=True):

@@ -174,7 +174,8 @@ def open_framebuffer(width, height, color_depth=None):
     import time.
 
     color_depth defaults to 16 (RGB565) for <= 320x240 and 8 (RGB332) above - 8-bit is the only
-    depth picodvi offers at 640x480, and the engine already renders RGB332. 640x480 needs PSRAM.
+    depth picodvi offers at 640x480, and the engine already renders RGB332. 640x480 takes 300 KB of
+    internal SRAM, so it needs a board whose heap lives in PSRAM.
     """
     try:
         import board
@@ -343,9 +344,9 @@ def resolve_display(display=None):
     Normalization:
       - a `pg.Framebuffer` passes through unchanged (the WASM playground's display);
       - a framebuffer display (has `.framebuffer`, e.g. framebufferio.FramebufferDisplay
-        over picodvi) is unwrapped: auto-refresh off, root group cleared, and its RAW
-        scanout buffer wrapped as `pg.Framebuffer(..., native_rgb565=True)` - requires the
-        16-bit rotation-0 mode (Fruit Jam settings.toml: CIRCUITPY_DISPLAY_COLOR_DEPTH=16);
+        over picodvi) is unwrapped: auto-refresh off, root group cleared, its RAW
+        scanout buffer wrapped as `pg.Framebuffer` (native_rgb565 at 16 bit, rgb332 at 8 bit);
+        another depth or a rotation raises ValueError;
       - anything else is a busdisplay (SPI) returned as-is; setup() picks fast/portable.
     Shared by setup() and picogame_scene.load() so the platform logic lives ONCE."""
     if display is None:

@@ -11,7 +11,8 @@
 #   PICOGAME_USBPAD = "A=5:0x40 B=5:0x20"                    # e.g. just swap A/B, keep the rest
 #   PICOGAME_USBPAD = "A=5:0x20 B=5:0x40 X=5:0x10 Y=5:0x80 L1=6:0x01 R1=6:0x02 SELECT=6:0x10 START=6:0x20"
 # (NAME=byteindex:bitmask; a partial list MERGES over the defaults - only the named buttons change;
-# axes stay byte0/byte1.) Discover a new pad's bits with the probe in
+# axes stay byte0/byte1.) A pad with another USB id also needs PICOGAME_USBPAD_ID = "vid:pid" (hex).
+# Discover a new pad's bits with the probe in
 # tools/ (prints the report bytes that change on each press). A wholly different report layout can be
 # passed to UsbPad(buttons=..., axes=...) in code.
 import os
@@ -137,7 +138,7 @@ class UsbPad:
         self._buf = bytearray(report_len)
         self._buttons = buttons if buttons is not None else _merged_buttons()
         self._axes = axes
-        if timeout_ms is None:                          # settings.toml override, else 1
+        if timeout_ms is None:                          # settings.toml override, else 3
             try:
                 import os
                 timeout_ms = int(os.getenv("PICOGAME_USBPAD_TIMEOUT") or "3")

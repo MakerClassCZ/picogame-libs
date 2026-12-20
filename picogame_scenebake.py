@@ -397,7 +397,7 @@ def walk(f, on_level=None, stop_after=None, top=None):
 
     Every value except `levels` is loaded whole (they are small) into `top` (a dict you may pass
     in, so a level callback can already see the keys read so far); `levels` is streamed element
-    by element into on_level(level_dict, index). stop_after = a set of keys: return as soon as all
+    by element into on_level(level_dict, index, byte_offset). stop_after = a set of keys: return as soon as all
     of them are known (the launcher reads name/icon and stops). Key order is free; canonical
     files put the small keys first and `levels` last."""
     if top is None:
@@ -458,7 +458,8 @@ def level_at(f, pos, size, assets):
 
 
 def head(path, want=("name", "icon")):
-    """The small top-level values of a game.json without touching the levels - for launchers.
-    3 ms per file on a Fruit Jam when the keys come first (they do in canonical files)."""
+    """The small top-level values of a game.json - for launchers. Stops once every key in `want` is
+    known: 3 ms per file on a Fruit Jam when they come first (they do in canonical files). A file
+    without one of them is read to its end, level by level."""
     with open(path, "rb") as f:
         return walk(f, None, set(want))

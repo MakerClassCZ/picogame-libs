@@ -1,5 +1,5 @@
 # picogame_iso: isometric projection - the cheapest pseudo-3D there is. No perspective, no divide,
-# just integer add/shift, which is why it runs well on the RP2040. You keep your world on a grid;
+# just integer add and multiply, which is why it runs well on the RP2040. You keep your world on a grid;
 # this maps a cell (gx, gy) + elevation to screen pixels and gives the back-to-front key for the
 # painter's order isometric scenes need. Unlocks iso RPG / strategy / tactics / builder / puzzle.
 #
@@ -31,8 +31,8 @@ class IsoView:
         self.th = th
 
     def to_screen(self, gx, gy, h=0):
-        """Grid point (gx, gy) + elevation h (pixels up) -> (sx, sy) screen pixels. Integer add/shift
-        only - no divide, no perspective."""
+        """Grid point (gx, gy) + elevation h (pixels up) -> (sx, sy) screen pixels. Add and
+        multiply only - no divide, no perspective."""
         return (self.ox + int((gx - gy) * self.tw),
                 self.oy + int((gx + gy) * self.th) - h)
 
@@ -53,7 +53,8 @@ class IsoView:
         than rebuilding triangles, because the geometry then costs nothing at all.
 
         Writes the flat-shaded cube triangles for MANY blocks straight into the tv (int16 array,
-        6 coords/tri) and tc (uint16 array, 1 colour/tri) buffers, ready for one
+        6 coords/tri) and tc (uint16 array, 1 colour/tri) buffers - 6 triangles per block, so 36 and 6
+        entries each - ready for one
         `Canvas.fill_triangles(tv, tc, n)`. `cells` = iterable of `(gx, gy, h, (col_left, col_right,
         col_top))`, already back-to-front sorted (sort by `depth()`) with colours pre-shaded via
         `pg.rgb565`. Returns the triangle count. ~2x faster than looping `cube_faces` + a packer,

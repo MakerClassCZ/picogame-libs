@@ -20,14 +20,16 @@
 #
 # Bank format (generated module): SFX = {id: (speed, loop0, loop1, bytes 32*3)} with
 # 3 bytes/note = pitch, (wave<<4)|volume, effect; PATTERNS = ((ch0,ch1,ch2,ch3,flags),...)
-# with 0xFF = channel off, flags: 1 = loop start, 2 = loop end, 4 = stop.
+# with 0xFF = channel off, flags: 1 = loop start, 2 = loop end, 4 = stop. Every sfx plays its 32
+# notes; loop0/loop1 are kept but not used.
 #
 # Effect mapping (everything possible runs in synthio's C side - no 128 Hz Python tick):
 # slide/drop = one-shot bend ramp, vibrato = shared LFO, fade in/out = one-shot amplitude
 # ramp, arpeggio = frequency mutation from tick() at sub-note rate (the only Python-paced
 # effect). Approximations: tilted-saw->saw, organ->triangle, phaser->sine, noise = stored
 # noise cycle; custom instruments (waveform 8-15) are baked to square by the tool (warned).
-# In the sim (no audio backend) the player is a silent no-op - no guards needed in games.
+# Where nothing can play (no synthio, a failed Synth, a headless sim) the player is silent - no
+# guards needed in games.
 
 import time
 
@@ -102,7 +104,7 @@ class Player:
         self._ch_i = [0] * 4
         self._ch_next = [0] * 4
         self._ch_note = [None] * 4
-        self._ch_arp = [None] * 4            # (freqs, sub_dur_ns, next_ns, idx) or None
+        self._ch_arp = [None] * 4            # (freqs, sub_dur, next, idx), times in 1/16 ms, or None
         # Build the shared waveforms this bank uses NOW (startup): picogame_synth makes
         # its tables on first use, and a first use from tick() would build one mid-frame.
         if self._on:

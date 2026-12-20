@@ -3,10 +3,10 @@
 # caption bar + wait-for-A. ONE module for every "show a picture" beat: title/intro/ending art,
 # narrative story scenes, boss cards.
 #
-# A 320x240 frame is 150 KB (RGB565) / 75 KB (PAL8) - too big for the ~138 KB heap, and a .mpy const
-# would just COPY to the heap (a FAT file is not XIP-mapped). So the image stays on flash as a raw
-# ROW-MAJOR file and we read it one ~24-row BAND at a time into a small reused buffer, blitting each
-# band straight to the display. Only the band (~w*band bytes) is ever in RAM; the LCD then holds the
+# A 320x240 frame is 150 KB (RGB565) / 75 KB (PAL8) - too big for the RP2040 heap, and where the
+# firmware does not map a .mpy from flash its constant is COPIED to the heap. So the image stays on
+# flash as a raw ROW-MAJOR file and we read it one ~24-row BAND at a time into a small reused buffer, blitting each
+# band straight to the display. Only the band (w*band bytes, twice that for RGB565) is ever in RAM; the LCD then holds the
 # image, so a static cutscene costs nothing after the one render.
 #
 # Two source shapes, one API:
@@ -26,12 +26,8 @@
 #            caption="The wyrm came at dusk.", clock=clock)              # + caption + wait A/B
 #   scene.invalidate()                               # the image clobbered the LCD - repaint after
 #
-# IMMEDIATE-MODE LANDMINE (this bit on real hardware): pg.render() needs the raw BusDisplay
-# (board.DISPLAY), NOT the game's fast/DMA backend (the `display` you pass from setup()) - on
-# device that backend isn't a BusDisplay and pg.render raises "expected a BusDisplay". The sim
-# aliases the two, so it only shows on hardware. This module therefore renders to board.DISPLAY
-# itself; the `display` argument is kept for API symmetry and used only as a fallback where
-# board.DISPLAY doesn't exist (e.g. framebuffer platforms).
+# TARGET: this module renders to board.DISPLAY itself where the board has one; the `display`
+# argument is used only where board.DISPLAY doesn't exist.
 
 from array import array
 import time
@@ -47,8 +43,8 @@ CAP_BG = (6, 6, 10)
 
 
 def _dst(display):
-    """The immediate-render target: the raw board.DISPLAY (so we bypass the DMA backend's double
-    buffer, see the landmine note above), or the passed `display` where there's no board.DISPLAY.
+    """The immediate-render target: the raw board.DISPLAY, or the passed `display` where
+    there's no board.DISPLAY.
     On a framebuffer board (Fruit Jam) board.DISPLAY is a FramebufferDisplay pg.render can't take -
     unwrap it to a pg.Framebuffer via the memoized resolver."""
     d = _LCD if _LCD is not None else display

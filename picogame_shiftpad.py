@@ -10,8 +10,8 @@
 # OPT-IN via settings.toml (three GPIOs cannot be probed for safely - clocking an unknown device is
 # not a read-only act):
 #   PICOGAME_SHIFTPAD = "pybadge"        # a preset (below)
-#   PICOGAME_SHIFTPAD = "latch=BUTTON_LATCH clock=BUTTON_CLOCK data=BUTTON_OUT bits=8 \
-#                        LEFT=7 UP=6 DOWN=5 RIGHT=4 SELECT=3 START=2 A=1 B=0"
+#   PICOGAME_SHIFTPAD = "latch=BUTTON_LATCH clock=BUTTON_CLOCK data=BUTTON_OUT bits=8 msb=0
+#                        LEFT=7 UP=6 DOWN=5 RIGHT=4 SELECT=3 START=2 A=1 B=0"     (on one line)
 # `picogame_input.Buttons()` then ORs it in automatically - games need no changes.
 #
 # RECIPE tokens (space separated):

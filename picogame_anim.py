@@ -75,8 +75,9 @@ class AnimatedSprite:
         self.anim = FrameAnim(sprite, (), fps=8, loop=True)   # one reusable instance (no per-switch alloc)
 
     def play(self, name):
-        """Switch to a named animation (no-op when it is already playing - safe to call
-        every frame). Returns self, so it chains like FrameAnim.configure / Camera.follow:
+        """Switch to a named animation (no-op when it is the current one - safe to call
+        every frame; a finished one-shot does not restart). Returns self, so it chains like
+        FrameAnim.configure / Camera.follow:
         `hero = AnimatedSprite(spr, anims).play("idle")` or `hero.play(state).tick(dt)`."""
         if name == self.current:
             return self

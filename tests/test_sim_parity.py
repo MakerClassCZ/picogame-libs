@@ -112,6 +112,18 @@ def test_narrow_sky_and_scanlines_stay_inside_their_rect():
         (min(cols), max(cols))
 
 
+def test_fade_rect_off_the_cell_grid_stays_inside():
+    import picogame_fx as fx
+    scene, d = _scene()
+    scene.refresh()
+    bg = _host.fb[0]
+    fx.Fade(scene, 50, 20, x=101, y=13, color=pg.rgb565(255, 255, 255)).set(16)
+    scene.refresh()
+    hit = [divmod(i, d.width) for i, v in enumerate(_host.fb) if v != bg]
+    assert (min(x for _, x in hit), max(x for _, x in hit)) == (101, 150)
+    assert (min(y for y, _ in hit), max(y for y, _ in hit)) == (13, 32)
+
+
 def _strict_scene():
     """A --strict-dirty scene: background StripDraw(always_dirty=False) + a sprite over it."""
     pg._set_strict_dirty(True)

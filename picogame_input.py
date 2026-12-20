@@ -110,8 +110,8 @@ def _profile_from_settings():
 
 
 def _matrix_from_settings():
-    """Build a matrix config from settings.toml, or None if unset. Three keys (values are strings,
-    which is all CircuitPython's os.getenv returns):
+    """Build a matrix config from settings.toml, or None if unset. Three keys (all strings) and one
+    optional:
         PICOGAME_MATRIX_ROWS = "GP0 GP1 GP2 GP3"      # row pins (space/comma separated)
         PICOGAME_MATRIX_COLS = "GP4 GP5 GP6 GP7"      # column pins
         PICOGAME_MATRIX_MAP  = "UP=1,2 DOWN=2,2 LEFT=2,1 RIGHT=2,3 A=3,5 B=3,4 START=0,0"
@@ -538,7 +538,7 @@ class Buttons:
         return 0
 
     def has(self, mask=ALL):
-        """True if the active profile actually maps (this board physically has) the given button(s).
+        """True if the active profile actually maps (this board physically has) ANY of the given button(s).
         Lets a game adapt its controls/UI to boards without shoulders, START/SELECT, etc."""
         return (self._mapped & mask) != 0
 
@@ -597,7 +597,7 @@ class Buttons:
 
 class Timer:
     """A decaying frame timer for INPUT LENIENCY - the small forgiveness windows that make
-    action games feel fair (see the difficulty / game-feel research): coyote time and jump
+    action games feel fair: coyote time and jump
     buffering. Call once per frame.
 
     Coyote time (let the player jump a few frames after walking off a ledge):

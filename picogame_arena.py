@@ -36,7 +36,7 @@
 #
 # Needs the firmware Canvas `buffer=` argument (the sim honours it too, so a canvas aliases the
 # arena's bytes there as well).
-# See HARDWARE.md for why this matters on the RP2040 (~138 KB heap).
+# See the docs page memory.md for why this matters on the RP2040.
 
 import picogame as pg
 
@@ -73,7 +73,8 @@ class Arena:
         YOU need it: `align=2` for RGB565 / 16-bit data (so an odd-sized PAL8 alloc before it
         can't leave the next slice on an odd offset), `align=4` for word access. Default 1 =
         packed (fine for PAL8 / byte data, no waste). The arena buffer is GC-aligned, so an
-        aligned offset gives an aligned slice. The slice is valid until the next reset()."""
+        aligned offset gives an aligned slice. The slice is valid until the next reset()
+        or a release() past it. Raises MemoryError when it does not fit."""
         if align > 1:
             self.used = (self.used + align - 1) // align * align
         if self.used + nbytes > len(self.buf):
@@ -87,5 +88,5 @@ class Arena:
         16-bit (RGB565) aligned automatically."""
         return pg.Canvas(w, h, transparent=transparent, buffer=self.alloc(w * h * 2, align=2))
 
-    def free(self):
+    def free(self):                            # free BYTES (the constructor takes pixels)
         return len(self.buf) - self.used

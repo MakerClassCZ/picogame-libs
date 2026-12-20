@@ -7,7 +7,7 @@
 #   import picogame_mode7 as m7
 #   cam = m7.Camera(fov=0.66)
 #   ...each frame, into a StripDraw view OR a Canvas:
-#   cam.draw(view, road_tex, x=px, y=py, angle=heading, horizon=90, height=8.0)
+#   cam.draw(view, road_tex, x=px, y=py, angle=heading, horizon=90, height=8.0, y_off=vy)
 import math
 
 try:
@@ -24,7 +24,8 @@ def _q16(f):
 
 
 class Camera:
-    """Holds the field-of-view; call draw() each frame with the pose."""
+    """Holds the field-of-view; call draw() each frame with the pose. `fov` = half-width of the
+    camera plane, not an angle (0.66 = 67 degrees)."""
 
     def __init__(self, fov=0.66):
         self.fov = fov
@@ -34,7 +35,8 @@ class Camera:
         """Fill `canvas` (a Canvas or a StripDraw view) below `horizon` with a
         perspective ground plane of `texture`. x/y = camera position in world
         (tile) units, angle = heading in radians, height = how high the camera
-        sits (bigger = ground recedes slower)."""
+        sits (bigger = ground recedes slower). In a StripDraw callback pass
+        `y_off=vy`: `horizon` is a screen row."""
         # A StripDraw calls this once per strip with the SAME pose; the trig + the ten Q16
         # conversions (~270 us on RP2040) run only when the pose actually changed.
         w = canvas.width

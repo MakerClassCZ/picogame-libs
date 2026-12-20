@@ -19,7 +19,7 @@
 #   rng.chance(0.25)           # True ~25% of the time
 #   rng.choice(items)          # one item
 #   rng.shuffle(my_list)       # in place
-#   rng.weighted([5, 3, 1])    # index 0/1/2 by weight (fair, no streak control)
+#   rng.weighted([5, 3, 1])    # index 0/1/2 by INTEGER weight (fair, no streak control)
 #   bag = Bag([0,1,2,3,4,5,6], rng); bag.next()   # 7-bag: every value once per cycle (anti-streak)
 
 
@@ -39,8 +39,8 @@ _Q1 = _M1 // _A1      # 32768
 _R1 = _M1 % _A1       # 32733
 _M2 = 1073741717      # 2^30 - 107
 _A2 = 32765
-_Q2 = _M2 // _A2      # 32773
-_R2 = _M2 % _A2       # 32720
+_Q2 = _M2 // _A2      # 32770
+_R2 = _M2 % _A2       # 32667
 _MAX = _M1 - 1        # _next() range: 1 .. _MAX  (~30 bits)
 
 
@@ -93,7 +93,7 @@ class Rand:
             j = self._next() % (i + 1)
             lst[i], lst[j] = lst[j], lst[i]
 
-    def weighted(self, weights):                    # return an index, picked by weight
+    def weighted(self, weights):                    # return an index, picked by weight (ints)
         total = 0
         for w in weights:
             total += w

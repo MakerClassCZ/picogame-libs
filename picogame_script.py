@@ -12,7 +12,7 @@
 #         if d.answer:
 #             d.view.set_tile_prop(GATE_TILE, "solid", False)   # d.view = the level (picogame_story)
 #             d.set("gate_open")                                # sets the flag + replays effects
-#             yield from d.goto("cave", "entry")               # fade out, swap level, fade in
+#             yield from d.goto("cave", "entry")               # fade out, then wait for the swap
 #
 #     d = picogame_script.Director(pg, view.scene, btns, terminalio.FONT)
 #     d.on("intro", intro)
@@ -20,7 +20,9 @@
 #     while True:                       # the game loop OWNS the frame (nothing blocks)
 #         btns.poll()
 #         if d.tick():                  # True while a script runs -> freeze the player
-#             pass
+#             if d.pending:             # goto() waits here until you load the level:
+#                 level, at = d.pending; d.pending = None
+#                 view = game.load(level, at); d.retarget(view.scene)   # (picogame_scene.Game)
 #         else:
 #             move_player()
 #             z = view.in_zone(px, py)
@@ -109,7 +111,8 @@ class Director:
 
     def goto(self, level, at=None):
         """Travel: fade out, ask the game loop to load `level` (it sees d.pending and calls
-        game.load + d.retarget), then fade back in on the new scene. Use with `yield from`."""
+        game.load + d.retarget, then sets d.pending = None). retarget() drops the fade, so the new
+        scene shows at once, without a fade-in. Use with `yield from`."""
         yield from self.fade_out(4.0)
         self.pending = (level, at)
         yield                     # the loop swaps the level between these two steps

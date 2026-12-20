@@ -43,7 +43,7 @@ def render_text_pal(pg, font, text, fg, bg=None):
     shimmer without rebuilding the bitmap. With IMMEDIATE render()/Label.draw() the change
     shows up on the next draw. In a RETAINED Scene an in-place palette change isn't
     auto-detected - call sprite.touch() / scene.invalidate() after mutating it (same as
-    picogame_palette). Mutate THIS array, not bmp.palette (not a Python attribute on device)."""
+    picogame_palette). `bmp.palette` is this same array."""
     bmp, w, h, _data, palette = _render_into(pg, font, text, fg, bg, None)
     return bmp, w, h, palette
 
@@ -278,12 +278,12 @@ class ExtraFont:
     Pure-Python BDF reader, no adafruit_bitmap_font/displayio dependency;
     works on the device and the sim alike. Constraints: charcell BDF only
     (every glyph a full get_bounding_box() cell, width <= 8 px - Terminus
-    qualifies); glyphs load eagerly (~20 B each, a 30-glyph set is <1 KB).
+    qualifies); glyphs load eagerly (~170 B each, a 30-glyph set is ~5 KB).
 
     LIMITATION: this is a Python-side font for THIS module's render paths
     (render_text/render_text_pal/Label and widgets built on them). The native
-    C text path (picogame.Canvas.text - so picogame_ui.SceneLabel/HudBar and
-    StripDraw view.text) validates fontio.BuiltinFont in the firmware and
+    C text path (picogame.Canvas.text - so picogame_ui.SceneBox/TextBox, the
+    menus and HudBar, and StripDraw view.text) validates fontio.BuiltinFont in the firmware and
     will NOT accept it."""
 
     def __init__(self, *paths, base=None):
@@ -298,7 +298,8 @@ class ExtraFont:
 
     def load(self, path):
         """Parse one charcell BDF into the fallback table (callable again
-        later to add more sets; later loads never override earlier ones)."""
+        later to add more sets; raises ValueError for a glyph of another
+        height; later loads never override earlier ones)."""
         fw, fh = self.fw, self.fh
         cp = None
         rows = None

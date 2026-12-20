@@ -1,7 +1,7 @@
 # picogame_ray: a first-person raycaster (Wolfenstein-style corridors/dungeons)
-# drawn into a buffer-less StripDraw view - a fake-3D mode at ZERO retained RAM,
-# pure Python, no firmware change. A tile map of walls, solid distance-shaded
-# columns via the engine's C fill_rect. Cast once per frame, then the Scene's
+# drawn into a buffer-less StripDraw view - a fake-3D mode with no pixel buffer, only
+# per-column arrays (26 B a column). A tile map of walls, solid columns in two shades,
+# cast and painted by the engine's C raycast and vspans. Cast once per frame, then the Scene's
 # per-strip refresh paints it.
 #
 #   rc = picogame_ray.Raycaster(MAP, wall_colors, sky, floor)
@@ -22,20 +22,17 @@
 #           sx, size, e.d = p
 #           spr.bitmap = e.bmp                      # the slot shows whoever it holds this frame
 #           spr.x, spr.y = sx, HORIZON_Y            # anchor (0.5, 0.5)
-#           e.spr.scale = size / BMP_H              # bitmap is BMP_H px tall
-#           e.spr.visible = True
+#           spr.scale = size / BMP_H                # bitmap is BMP_H px tall
+#           spr.visible = True
 #       else:
-#           e.spr.visible = False                   # off-screen or behind a wall
+#           spr.visible = False                     # off-screen or behind a wall
 #   scene.refresh()
 # The sprites must be add()ed to the Scene AFTER the StripDraw so they layer on
 # top of the walls.
 #
-# PERF (RP2040): the DDA is native (pg.raycast); the Python cost is the once-per-frame
-# run-length merge in cast() (adjacent identical columns -> one rect; a flat wall face
-# facing you collapses to a single run) plus a cheap per-strip paint of those runs in
-# draw(). The merge is deliberately HOISTED into cast(): it is strip-independent, and
-# doing it per strip callback (the old layout) multiplied it by strips-per-frame (30x at
-# strip_h=8 - measured 2.6x slower frames). Levers: `stride` casts one ray per N screen
+# PERF (RP2040): the DDA and the run-length merge (adjacent identical columns -> one run)
+# are native, once per frame in cast(); draw() paints the runs with one vspans call per
+# strip. Levers: `stride` casts one ray per N screen
 # columns (2 = half the rays for a small loss in wall crispness; 3-4 for a big map or a
 # slow board); attach() adds temporal repaint on top.
 import math
@@ -137,7 +134,7 @@ class Raycaster:
         self._cang = None                    # invalidate the pose cache (see cast())
 
     def cast(self, px, py, ang, sw, sh):
-        """DDA one ray per `stride` screen columns; cache wall top/bottom/colour.
+        """DDA one ray per `stride` screen columns (`ang` in radians); cache wall top/bottom/colour.
         Arrays are COMPACT (length ceil(sw/stride)); draw() expands them back."""
         # Pose-cache: if the camera hasn't moved since the last cast, the result is identical -
         # skip the whole DDA and leave nothing to invalidate (standing still = ~free).
@@ -169,7 +166,7 @@ class Raycaster:
             self._flip = False
         top, bot, col = self._colbufs[1 if self._flip else 0]
         self._flip = not self._flip
-        # native caster (picogame.raycast: C on device, Python in the sim) - trig here, integer
+        # native caster (picogame3d.raycast: C on device, Python in the sim) - trig here, integer
         # DDA + RLE run merge in ONE native pass; NO Python fallback (required engine primitive).
         dirx = math.cos(ang)
         diry = math.sin(ang)
@@ -258,6 +255,7 @@ class Raycaster:
     def draw(self, view, vx, vy, vw, vh):
         """StripDraw callback: sky/floor background for this band, then the pre-merged
         wall runs that cross it (the RLE merge runs once per frame in cast(), not here).
+        The background fills the whole view, so give it a layer as wide as the scene.
 
         ROW 0 IS THE TOP OF THE RAYCAST VIEW, not of the screen: the horizon sits at
         `sh >> 1` of the height you passed `cast()`, compared against `vy`. If your layer

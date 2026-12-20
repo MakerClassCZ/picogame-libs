@@ -18,7 +18,7 @@
 # Schema: an ordered dict of name -> (struct format char, default). Common chars:
 #   "B" 0..255, "H" 0..65535, "I" 0..2^32-1, "b/h/i" signed. Header is
 #   2-byte magic + 1-byte version + 4-byte key hash + fields + 1-byte checksum;
-#   the whole thing must fit NVM. Games that must coexist use distinct `offset`s.
+#   the whole thing must fit NVM, or Save() raises ValueError. Games that must coexist use distinct `offset`s.
 #
 # FLASH WEAR: each save() erases+writes a flash sector. Save on meaningful events
 # (game over, new highscore, settings change), NOT every frame.

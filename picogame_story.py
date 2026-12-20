@@ -10,7 +10,7 @@
 #   {"script": "boss_fight"}                                 -> def boss_fight(d) in story.py
 # cond = "flag" | "!flag" | ["flag", "!other"] (AND). Per-level `effects` rules
 #   [{"if": cond, "swap": [a, b], "solid": [...], "unsolid": [...], "hide": [...], "show": [...]}]
-# are replayed after every level load and after every flag change, so a flag flips the world at
+# are replayed after every level load and after every d.set(flag), so a flag flips the world at
 # once and the change survives map travel.
 #
 # Nothing is compiled or generated: the data is interpreted here (the same ~100 lines on the
@@ -136,8 +136,8 @@ class Story:
 
     # -- effects ----------------------------------------------------------------
     def effects(self, view):
-        """Replay the level's effect rules whose condition holds. Call after every load and
-        after every flag change (the Director does the latter through on_flag)."""
+        """Replay the level's effect rules whose condition holds. Call after every load; the
+        Director does it after every d.set(flag)."""
         self.view = view
         self.d.view = view                # scripts reach the level through d.view
         if view is None:

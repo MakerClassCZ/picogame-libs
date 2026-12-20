@@ -1,9 +1,9 @@
 # picogame_stream: play a big sprite sheet straight from a file on flash, holding only
 # ONE frame in RAM instead of the whole sheet.
 #
-# CircuitPython keeps the CIRCUITPY filesystem in flash, but a FAT file is NOT mapped into
-# the CPU address space (only frozen/XIP data is), so importing the sheet as a .mpy copies
-# all of it to the heap. StreamSheet instead opens the file once and, each time you ask for
+# Where the firmware does not map the CIRCUITPY drive (CircuitPython 10.3; 11 maps an imported
+# .mpy on RP2 and Espressif), importing the sheet as a .mpy copies all of it to the heap.
+# StreamSheet instead opens the file once and, each time you ask for
 # a frame, seeks to it and `readinto()`s a single-frame buffer (no allocation per frame).
 # The sheet must be FRAME-MAJOR (each frame's w*h bytes contiguous) - use pack_sheet.py (picogame repo, tools/).
 #
@@ -43,7 +43,7 @@ class StreamSheet:
         """Load frame `i` into the shared buffer (cached: re-reads only when it changes) and
         return the bitmap. After this, call `sprite.touch()` so the scene repaints the sprite
         (the bitmap's pixels changed in place; that isn't otherwise detected as dirty).
-        A short read (truncated file / bad frame index past EOF) raises instead of caching a
+        `i` wraps at `frames`. A short read (truncated file) raises OSError instead of caching a
         half-old/half-new frame as if it succeeded."""
         i %= self.frames
         if i != self._cur:

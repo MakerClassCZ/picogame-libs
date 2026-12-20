@@ -1,6 +1,6 @@
 # picogame_fx - juice helpers built on the engine (no firmware change needed):
 #   * Shake - trauma-model screen shake (Eiserloh) that COMPOSES with your camera.
-#   * Fade  - dither screen fade / dim / flash (a StripDraw overlay, 0 bytes, no alpha
+#   * Fade  - dither screen fade / dim / flash (a StripDraw overlay, no pixel buffer, no alpha
 #              needed; looks like a classic 1-bit/Game Boy fade).
 # Both validated in the simulator. The numbers (shake max_offset/decay, fade cell/step) are tuned in
 # the picogame-game-design skill's technique recipes.
@@ -46,7 +46,7 @@ class Shake:
     trauma is squared before use (Eiserloh) so small events barely shake and big ones slam.
     `max_offset` ~6 px suits 320x240 (>10 hides the action). `decay` is trauma lost per frame
     (~0.03 = 0.9/sec at 30 fps -> a 'kick', not a 'rumble'). Amounts: 0.6 = a small kick,
-    0.8 = a hit, 1.0 = a big impact. Below ~0.5 the squared offset is under one pixel at
+    0.8 = a hit, 1.0 = a big impact. Below ~0.4 the squared offset is under one pixel at
     max_offset 6 (0.4 -> 0.96 px), i.e. invisible - it only costs the full repaints."""
 
     def __init__(self, scene, max_offset=6, decay=0.03, seed=0x9E37):
@@ -67,7 +67,7 @@ class Shake:
 
     def add(self, amount):
         """Add trauma (0..1): 0.6 = a small kick, 0.8 = a hit/explosion, 1.0 = a big impact.
-        Under ~0.5 nothing visibly moves (sub-pixel at max_offset 6)."""
+        Under ~0.4 nothing visibly moves (sub-pixel at max_offset 6)."""
         self.trauma = min(1.0, self.trauma + amount)
 
     def tick(self, cam_x=0, cam_y=0):
@@ -92,16 +92,16 @@ class Flash:
     Hand-rolled counters get this wrong: set `n = 2` in the collision pass and decrement it in
     the entity pass, and the sprite renders flashed for exactly ONE frame - the count is spent
     before the frame it was meant to cover. `Flash` counts DRAWN frames: `hit()` arms it, `tick()`
-    runs ONCE per frame after the logic and before refresh(), and the sprite stays lit for exactly
-    the frames you asked for.
+    runs ONCE per frame right AFTER refresh(), and the sprite stays lit for exactly the frames you
+    asked for (ticked before refresh() it is lit for one frame less, so `frames=1` never shows).
 
         fl = fx.Flash(enemy)
         if hit: fl.hit(WHITE, 2)          # anywhere in the frame, any number of times
         ...
-        fl.tick(); scene.refresh()
+        scene.refresh(); fl.tick()
 
-    Mind the shared effect slot: a truthy flash clears an active tint/dither/shadow, so when the
-    flash ends this puts back whatever the sprite wore before it."""
+    Mind the shared effect slot: a truthy flash clears an active tint/dither/shadow/add. When the
+    flash ends this puts back the tint, dither or shadow, but not `add`."""
 
     __slots__ = ("sprite", "t", "_prev_mode", "_prev_val")
 
@@ -128,7 +128,7 @@ class Flash:
         s.flash = color
 
     def tick(self):
-        """Call once per frame after the logic. True while the flash is still showing."""
+        """Call once per frame, after refresh(). True while the flash is still showing."""
         if self.t <= 0:
             return False
         self.t -= 1
@@ -226,6 +226,9 @@ class Fade:
                 x0[n] = run * S
                 x1[n] = (bx1 + 1) * S
                 n += 1
+            if n:                                # an unaligned rect cuts its outer cells
+                x0[0] = max(x0[0], self.X)
+                x1[n - 1] = min(x1[n - 1], self.X + self.W)
             self._rn[r] = n
         self._built = lvl
 
@@ -498,8 +501,8 @@ def _unwire(c):
 
 class Sky:
     """A vertical gradient band (sky / background / day-night), drawn per-scanline via StripDraw
-    - the classic Game Boy/raster trick. No retained full-screen buffer: it keeps only a small
-    per-scanline colour LUT (`h` entries x 2 B), rebuilt only when `top`/`bottom` change. Change
+    - the classic Game Boy/raster trick. No retained full-screen buffer: it keeps only five
+    small run arrays (`h` entries x 10 B), rebuilt only when `top`/`bottom` change. Change
     `top`/`bottom` over time for day-night (a rebuild is integer-only and allocation-free,
     ~5 ms per 120 rows on RP2040 - step the colours every few frames, not every frame).
     Add it FIRST (it's a background layer).
@@ -628,7 +631,8 @@ class InvertFlash:
     """A FREE full-screen hit-flash via the panel's hardware colour inversion (pg.invert) -
     no StripDraw, no buffer, no repaint: the whole screen flips to its negative for a few
     frames. Cheaper than a Fade overlay; great for a sharp 1-bit "hit". Needs a controller
-    that supports INVON/INVOFF (ST7789/ST7735); the sim emulates it (preview shows the negative).
+    that supports INVON/INVOFF (ST7789/ST7735); on a framebuffer display (Fruit Jam) it does nothing.
+    The sim emulates it (preview shows the negative).
 
         flash = InvertFlash(picogame_game.display())
         ...on hit:      flash.pulse()
@@ -640,14 +644,14 @@ class InvertFlash:
         # boards (incl. the PicoPad) send INVON in their init, so their normal state is invert=True;
         # the flash must flip to the OPPOSITE and restore to `normal` (NOT hardcode True/False, which
         # left the PicoPad stuck inverted - pulse() set INVON=normal=no flash, then "revert" set
-        # INVOFF=inverted-and-stuck). Left None it follows `picogame_fx.PANEL_INVERTED` (default True =
-        # PicoPad); a custom-board launcher sets that from its INVERT, so games need not pass `normal`.
+        # INVOFF=inverted-and-stuck). Left None it follows `picogame_fx.PANEL_INVERTED` (PICOGAME_INVERT
+        # from settings.toml, else True = PicoPad), so games need not pass `normal`.
         self.display = display
         self.frames = frames
         # A RAM framebuffer target - a bare `pg.Framebuffer` (WASM playground) or a displayio
         # FramebufferDisplay over one (Fruit Jam DVI: what picogame_game.display() returns there) -
         # has NO panel INVON/INVOFF. Decide it HERE, from the object, and never hand such a target to
-        # pg.invert: the C binding rejects a non-BusDisplay through a NULL cast, which on RP2040 is a
+        # pg.invert: the 10.3 binding rejects a non-BusDisplay through a NULL cast, which on RP2040 is a
         # (caught) TypeError but on RP2350 is a HARD FAULT (the qstr read lands at 0xF0000006).
         # Same duck test as picogame_game.target(): a framebuffer display carries `.framebuffer`.
         is_fb = type(display).__name__ == "Framebuffer" or getattr(display, "framebuffer", None) is not None
