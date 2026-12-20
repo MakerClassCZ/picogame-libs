@@ -15,7 +15,9 @@ class _Canvas:
     def mode7(self, *args):
         self.calls.append(args)
 
-    _mode7 = mode7                                    # what the sim's picogame3d.mode7 calls
+    def _mode7(self, *args):                          # what the sim's picogame3d.mode7 calls
+        assert args[-1] is False                      # up= stays off: Camera draws a floor
+        self.calls.append(args[:-1])
 
 
 def _reference(canvas_w, fov, x, y, angle, horizon, height, y_off):

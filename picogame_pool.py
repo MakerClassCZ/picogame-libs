@@ -39,7 +39,7 @@
 #       if done: bullets.free(s)
 
 
-_NF = 9   # baseline fields per slot: flash, tint, dither, shadow, scale, angle, frame, flip_x, flip_y
+_NF = 11  # baseline fields per slot: flash, tint, dither, shadow, scale, angle, frame, flip_x, flip_y, transpose, add
 
 
 class Pool:
@@ -53,8 +53,8 @@ class Pool:
                 s.anchor = anchor
             s.data = None
             scene.add(s, fixed=fixed)
-        # What a fresh slot looks like - 9 fields per slot in ONE flat list (no per-slot tuple:
-        # 64 slots = 2.3 KB instead of 3.3 KB), allocated HERE on the clean start-up heap and only
+        # What a fresh slot looks like - 11 fields per slot in ONE flat list (no per-slot tuple:
+        # 4 bytes a field), allocated HERE on the clean start-up heap and only
         # written to at the first spawn(), so post-construction set-up counts and the first shot
         # of the game allocates nothing.
         self._base = [0] * (_NF * capacity)
@@ -77,6 +77,8 @@ class Pool:
             b[k + 6] = s.frame
             b[k + 7] = s.flip_x
             b[k + 8] = s.flip_y
+            b[k + 9] = s.transpose
+            b[k + 10] = getattr(s, "add", 0)    # absent before CircuitPython 11
             k += _NF
         self._snapped = True
         return self
@@ -84,10 +86,10 @@ class Pool:
     def spawn(self):
         """Take the first free slot, show it and return its sprite (or None if full).
 
-        The slot is handed back in its BASELINE look (see `baseline()`): flash/tint/dither/shadow,
-        scale/angle, frame and flips are restored to what they were at the first spawn(),
-        so a rock recycled from an exploding one is not still flashing white. `.data`,
-        position, `add` and `transpose` are the caller's to set."""
+        The slot is handed back in its BASELINE look (see `baseline()`): flash/tint/dither/shadow/add,
+        scale/angle, frame, flips and transpose are restored to what they were at the first spawn(),
+        so a rock recycled from an exploding one is not still flashing white. `.data` and
+        position are the caller's to set."""
         al = self.alive
         if self._live == len(al):          # full: skip the scan (the usual case for a spammed
             return None                    #  bullet pool, and the slowest one before this)
@@ -113,6 +115,10 @@ class Pool:
                     s.flip_x = b[k + 7]
                 if b[k + 8] != s.flip_y:
                     s.flip_y = b[k + 8]
+                if b[k + 9] != s.transpose:
+                    s.transpose = b[k + 9]
+                if b[k + 10] != getattr(s, "add", 0):
+                    s.add = b[k + 10]
                 s.visible = True
                 return s
         return None

@@ -307,3 +307,17 @@ def test_deinit_on_a_sources_only_player_just_drops_the_sources():
     assert p.is_pressed(I.A)
     p.deinit()                                               # no _ios on this path: must not raise
     assert p._sources == [] and p.poll() == 0 and not p.is_pressed(I.A)
+
+
+def test_has_follows_attached_sources():
+    b = I.Buttons(sources=[])
+    class Pad:
+        mapped = I.L1
+        def read(self):
+            return 0
+    pad = Pad()
+    assert not b.has(I.L1)
+    b.attach(pad)
+    assert b.has(I.L1)
+    b.detach(pad)
+    assert not b.has(I.L1)

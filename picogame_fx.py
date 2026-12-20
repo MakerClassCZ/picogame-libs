@@ -101,7 +101,7 @@ class Flash:
         scene.refresh(); fl.tick()
 
     Mind the shared effect slot: a truthy flash clears an active tint/dither/shadow/add. When the
-    flash ends this puts back the tint, dither or shadow, but not `add`."""
+    flash ends this puts the replaced one back."""
 
     __slots__ = ("sprite", "t", "_prev_mode", "_prev_val")
 
@@ -121,6 +121,8 @@ class Flash:
                 self._prev_mode, self._prev_val = "dither", s.dither
             elif s.shadow:
                 self._prev_mode, self._prev_val = "shadow", True
+            elif getattr(s, "add", 0):       # absent before CircuitPython 11
+                self._prev_mode, self._prev_val = "add", s.add
             else:
                 self._prev_mode = None
         if frames > self.t:
@@ -142,6 +144,8 @@ class Flash:
                 s.dither = self._prev_val
             elif m == "shadow":
                 s.shadow = True
+            elif m == "add":
+                s.add = self._prev_val
             self._prev_mode = None
             return False
         return True

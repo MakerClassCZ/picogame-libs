@@ -217,11 +217,11 @@ def test_count_always_equals_the_alive_bits():
 
 def test_baseline_storage_is_built_at_construction_and_never_reallocated():
     """The first spawn() of a game (the first shot) must not allocate: the snapshot list is sized
-    at construction on the clean start-up heap - one flat list, 9 fields per slot, no per-slot
+    at construction on the clean start-up heap - one flat list, 11 fields per slot, no per-slot
     tuples - and baseline() only writes into it, at the first spawn and on every re-snapshot."""
     p = make(64)
     store = p._base
-    assert len(store) == 9 * 64 and not p._snapped
+    assert len(store) == 11 * 64 and not p._snapped
     for s in p.items:
         s.flip_y = True
     a = p.spawn()
@@ -234,3 +234,13 @@ def test_baseline_storage_is_built_at_construction_and_never_reallocated():
     a.flash = 0xF800
     p.free(a)
     assert p.spawn().scale == 3.0 and not a.flash
+
+
+def test_spawn_clears_the_last_users_add_and_transpose():
+    p = make(1)
+    s = p.spawn()
+    s.add = 0x1234
+    s.transpose = True
+    p.free(s)
+    s = p.spawn()
+    assert s.add == 0 and not s.transpose

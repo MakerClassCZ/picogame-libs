@@ -540,7 +540,10 @@ class Buttons:
     def has(self, mask=ALL):
         """True if the active profile actually maps (this board physically has) ANY of the given button(s).
         Lets a game adapt its controls/UI to boards without shoulders, START/SELECT, etc."""
-        return (self._mapped & mask) != 0
+        m = self._mapped
+        for s in self._sources:                  # including one attached at runtime
+            m |= getattr(s, "mapped", 0)
+        return (m & mask) != 0
 
     def repeat(self, button, delay=15, interval=4):
         """Auto-repeat for a SINGLE button: True the frame it's pressed, then every `interval`

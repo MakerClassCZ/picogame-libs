@@ -263,3 +263,18 @@ def test_fade_first_then_text_keeps_the_box_on_top_without_a_lift():
     v.scene.refresh()
     assert _lit_in_box(d) == plain
     assert v.scene._items.index(d._box._sd) > v.scene._items.index(d._fade.sd)
+
+
+def test_goto_fades_the_new_scene_in():
+    d, _ = _director(FakeButtons())
+    d.start(lambda d: d.goto("cave"))
+    while not d.pending:
+        d.tick()
+    d.pending = None
+    v2 = _view()
+    d.retarget(v2.scene)
+    assert d._fade.scene is v2.scene and d._fade.level == 16, "the new scene starts covered"
+    levels = []
+    while d.tick():
+        levels.append(d._fade.level)
+    assert levels[0] > levels[1] > 0 and levels[-1] == 0, levels

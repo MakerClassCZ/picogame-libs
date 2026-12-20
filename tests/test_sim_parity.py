@@ -124,6 +124,36 @@ def test_fade_rect_off_the_cell_grid_stays_inside():
     assert (min(y for y, _ in hit), max(y for y, _ in hit)) == (13, 32)
 
 
+def test_raycaster_stays_inside_its_own_width():
+    import picogame_ray
+    rc = picogame_ray.Raycaster(["111", "101", "111"], {1: (0x1111, 0x1111)}, 0x2222, 0x3333)
+    rc.cast(1.5, 1.5, 0.0, 100, 40)
+    view = pg.Canvas(200, 40)
+    rc.draw(view, 10, 0, 200, 40)                 # region from x=10; the cast covers x 0..99
+    row = [view._data[x] for x in range(200)]
+    assert all(row[:90]) and not any(row[90:]), row
+
+
+def test_canvas_methods_are_positional_only():
+    cv = pg.Canvas(8, 8)
+    for call in (lambda: cv.fill_rect(0, 0, 1, 1, color=1), lambda: cv.pixel(0, 0, color=1)):
+        try:
+            call()
+        except TypeError:
+            continue
+        raise AssertionError("the firmware takes no keyword arguments here")
+
+
+def test_default_lfo_is_a_triangle():
+    try:
+        import numpy as np
+    except ImportError:
+        return
+    import _simaudio
+    once = _simaudio._lfo_shape(None, np.array([0, 1 / 3, 2 / 3, 1.0]), True)
+    assert np.allclose(once, [0, 1, 0, -1], atol=1e-6)      # ends at, and holds, -scale
+
+
 def _strict_scene():
     """A --strict-dirty scene: background StripDraw(always_dirty=False) + a sprite over it."""
     pg._set_strict_dirty(True)

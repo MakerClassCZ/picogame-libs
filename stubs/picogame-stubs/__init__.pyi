@@ -61,7 +61,6 @@ from typing import Any, Callable, Iterable, List, Optional, Tuple, Union
 
 import busdisplay
 import fontio
-import picodvi
 from circuitpython_typing import ReadableBuffer, WriteableBuffer
 
 RGB565: int
@@ -74,10 +73,6 @@ STRIP_H: int
 strip buffer as ``display.width * STRIP_H * 2`` bytes yields strips this
 tall."""
 
-FPU: int
-"""``1`` when `project` uses hardware floating point (its buffers are
-``float32``), ``0`` when it uses signed 16.16 fixed-point ``int32``."""
-
 API_LEVEL: int
 """Version of the picogame API. Helper libraries compare this value against
 the API level they target."""
@@ -86,7 +81,7 @@ RGB444_SUPPORTED: bool
 """Whether `Display` supports ``rgb444=True`` on this board."""
 
 FAST_DISPLAY_SUPPORTED: bool
-"""Whether the accelerated `Display` backend is available on this board."""
+"""Whether the `Display` backend is built into this firmware."""
 
 FRAMEBUFFER_SUPPORTED: bool
 """Whether `Framebuffer` is available on this board."""
@@ -187,153 +182,6 @@ def fbm1d(
     """Fractal (fBm) 1-D noise in ``0..1``: ``octaves`` layers of
     :py:func:`value1d`, each ``lacunarity`` times finer and ``gain`` times
     weaker than the last."""
-    ...
-
-def project(
-    cam: ReadableBuffer,
-    pts: ReadableBuffer,
-    n: int,
-    out_sx: WriteableBuffer,
-    out_sy: WriteableBuffer,
-) -> None:
-    """Batch-project ``n`` 3D world points to screen coordinates.
-
-    When :py:data:`FPU` is ``1``, ``cam`` and ``pts`` hold ``float32`` elements;
-    otherwise they hold signed 16.16 fixed-point ``int32`` elements.
-
-    :param ~circuitpython_typing.ReadableBuffer cam: 15 camera parameters, in order:
-        eye x/y/z, right x/z (the camera cannot roll, so right has no y
-        component), up x/y/z, forward x/y/z, focal length, screen center x/y,
-        near-plane distance
-    :param ~circuitpython_typing.ReadableBuffer pts: ``3 * n`` world coordinates
-        (x, y, z per point)
-    :param int n: number of points
-    :param ~circuitpython_typing.WriteableBuffer out_sx: at least ``n`` ``int16``
-        values; receives screen x, or the sentinel ``-32768`` for a point behind
-        the near plane
-    :param ~circuitpython_typing.WriteableBuffer out_sy: at least ``n`` ``int16``
-        values; receives screen y, or ``-32768`` for a point behind the near plane"""
-    ...
-
-def raycast(
-    map: ReadableBuffer,
-    mw: int,
-    mh: int,
-    posx: int,
-    posy: int,
-    lrx: int,
-    lry: int,
-    srx: int,
-    sry: int,
-    sh: int,
-    stride: int,
-    ncols: int,
-    wcolors: ReadableBuffer,
-    top: WriteableBuffer,
-    bot: WriteableBuffer,
-    col: WriteableBuffer,
-    dist: WriteableBuffer,
-    runs: Optional[WriteableBuffer] = None,
-) -> Optional[int]:
-    """Cast one frame of wall-finding rays across the screen columns of a
-    grid-map view. A low-level interface used by the ``picogame_ray`` helper,
-    which computes these inputs.
-
-    All fixed-point arguments are signed 16.16 integers.
-
-    :param ~circuitpython_typing.ReadableBuffer map: at least ``mw * mh`` wall-type
-        bytes, row-major; 0 is empty
-    :param int mw: map width in cells
-    :param int mh: map height in cells
-    :param int posx: camera x position (fixed-point)
-    :param int posy: camera y position (fixed-point)
-    :param int lrx: x of the column-0 ray direction (fixed-point)
-    :param int lry: y of the column-0 ray direction (fixed-point)
-    :param int srx: per-column ray step x (fixed-point)
-    :param int sry: per-column ray step y (fixed-point)
-    :param int sh: screen height in pixels
-    :param int stride: pixel width of one column
-    :param int ncols: number of columns to cast
-    :param ~circuitpython_typing.ReadableBuffer wcolors: two ``uint16`` colors per
-        wall type: near face at ``[type * 2]``, side face at ``[type * 2 + 1]``
-    :param ~circuitpython_typing.WriteableBuffer top: at least ``ncols`` ``uint16``
-        values; receives each column's wall top row
-    :param ~circuitpython_typing.WriteableBuffer bot: at least ``ncols`` ``uint16``
-        values; receives each column's wall bottom row
-    :param ~circuitpython_typing.WriteableBuffer col: at least ``ncols`` ``uint16``
-        values; receives each column's wall color
-    :param ~circuitpython_typing.WriteableBuffer dist: at least ``ncols`` ``int32``
-        values; receives each column's perpendicular distance (fixed-point)
-    :param ~circuitpython_typing.WriteableBuffer runs: optional; at least
-        ``5 * ncols`` ``uint16`` values, laid out as five ``ncols``-long planes
-        (x0s, x1s, tops, bots, colors). When given, adjacent equal columns are
-        merged into wall runs suitable for :py:meth:`Canvas.vspans` and the run
-        count is returned; otherwise `None` is returned."""
-    ...
-
-def road_edges(
-    rl: WriteableBuffer,
-    rr: WriteableBuffer,
-    hw: ReadableBuffer,
-    n: int,
-    cx0: int,
-    dist: int,
-    cfg: ReadableBuffer,
-) -> None:
-    """Compute one racing-road frame's left and right edge columns. A low-level
-    interface used by the ``picogame_road`` helper, which packs these inputs.
-
-    Walks ``n`` screen rows bottom-up, accumulating the road curve, and writes the
-    edge x coordinates into ``rl`` and ``rr``.
-
-    :param ~circuitpython_typing.WriteableBuffer rl: at least ``n`` ``int16`` values;
-        receives the left edge per row
-    :param ~circuitpython_typing.WriteableBuffer rr: at least ``n`` ``int16`` values;
-        receives the right edge per row
-    :param ~circuitpython_typing.ReadableBuffer hw: at least ``n`` ``int32`` per-row
-        half-widths (signed 16.16 fixed-point)
-    :param int n: number of rows to compute
-    :param int cx0: screen center x including lateral offset (signed 16.16 fixed-point)
-    :param int dist: integer world distance
-    :param ~circuitpython_typing.ReadableBuffer cfg: seven ``int32`` curve parameters,
-        in order: ``f1_q20``, ``f2_q20``, ``amp1k_q16``, ``amp2k_q16``, ``world_step``,
-        ``curve_step``, ``d_row_off``"""
-    ...
-
-def xip_map(path: str) -> memoryview:
-    """A read-only memoryview over the flash bytes of `path` - 0 RAM, 0 copy - for a file on
-    the internal-flash CIRCUITPY drive that occupies one contiguous run of clusters. Give it
-    to ``Bitmap`` (PAL8/RGB565, slicing stays 0-copy). Raises OSError(ENOENT) if missing,
-    OSError(EOPNOTSUPP) if not on internal flash, OSError(EINVAL) if empty, and OSError(EIO)
-    with "fragmented" if the file is not one run - then load it another way (a smaller file
-    copied onto a drive with free space usually lands contiguous)."""
-    ...
-
-def fat_layout(path: str) -> Tuple[int, int, int, int, int]:
-    """(fragments, size, first_cluster, cluster_bytes, data_base_sector) for a file on a
-    FAT mount. fragments == 1 means the file is one contiguous cluster run."""
-    ...
-
-def fat_max_free_run(path: str = "/") -> int:
-    """Largest run of contiguous FREE clusters on the FAT mount holding `path`, in bytes
-    (binary search via f_expand(opt=0), which only probes - nothing is allocated). This is the
-    biggest file repack() can produce right now."""
-    ...
-
-def repack(path: str) -> int:
-    """Rewrite `path` as ONE contiguous cluster run (a copy into a fresh f_expand-allocated
-    file, verified, then renamed over the original). Returns the fragment count BEFORE
-    (1 = was already contiguous, nothing written). Needs the drive writable by Python
-    (boot.py, or storage.remount('/', readonly=False) with the host drive read-only) and a free
-    run >= the file size (OSError(ENOSPC) otherwise, nothing changed)."""
-    ...
-
-def vblank(framebuffer: picodvi.Framebuffer) -> None:
-    """Block until the DVI scanout's next vertical blanking (up to ~16.7 ms). Starting a
-    full-frame compose right after vblank keeps the publish front consistently behind the
-    beam, so each sweep shows one WHOLE frame (old or new) - removes single-buffer tearing
-    when the compose fits within two sweeps. Costs the wait: budget it against your cap.
-    """
     ...
 
 class Bitmap:
@@ -440,35 +288,6 @@ class Canvas:
         at ``(x, y)``, honoring the bitmap's transparent color."""
         ...
 
-    def mode7(
-        self,
-        texture: Bitmap,
-        horizon: int,
-        y_off: int,
-        z: int,
-        rx0: int,
-        ry0: int,
-        rsx: int,
-        rsy: int,
-        cam_x: int,
-        cam_y: int,
-    ) -> None:
-        """Fill rows below ``horizon`` with a perspective projection of ``texture``.
-        The ``picogame_mode7`` helper computes the camera terms from an angle,
-        position and field of view.
-
-        :param Bitmap texture: texture whose width and height are powers of two
-        :param int horizon: first canvas row to fill
-        :param int y_off: vertical offset of the projection, in rows
-        :param int z: camera height (signed 16.16 fixed-point)
-        :param int rx0: ray x at the left column (signed 16.16 fixed-point)
-        :param int ry0: ray y at the left column (signed 16.16 fixed-point)
-        :param int rsx: per-column ray step x (signed 16.16 fixed-point)
-        :param int rsy: per-column ray step y (signed 16.16 fixed-point)
-        :param int cam_x: camera x position (signed 16.16 fixed-point)
-        :param int cam_y: camera y position (signed 16.16 fixed-point)"""
-        ...
-
     def fill_triangles(
         self,
         verts: ReadableBuffer,
@@ -520,35 +339,8 @@ class Canvas:
         :param int y_off: added to every y before clipping
 
         The offsets translate the whole batch, so one screen-space batch (for
-        example `raycast` wall runs) can be replayed into each `StripDraw` view by
+        example `picogame3d.raycast` wall runs) can be replayed into each `StripDraw` view by
         passing the negated view origin; spans outside the view are skipped."""
-        ...
-
-    def road(
-        self,
-        ri0: int,
-        tab: ReadableBuffer,
-        rl: ReadableBuffer,
-        rr: ReadableBuffer,
-        d05_q8: int,
-        d07_q8: int,
-        colors: ReadableBuffer,
-    ) -> None:
-        """Draw one racing-road strip from precomputed tables. A low-level
-        interface used by the ``picogame_road`` helper, which builds the tables.
-
-        :param int ri0: road-table row of this surface's row 0; negative values
-            are sky rows
-        :param ~circuitpython_typing.ReadableBuffer tab: ``int16`` rows of
-            ``edge_w``, ``dash_hw``, ``wb05_q8``, ``wb07_q8``, ``flags``
-        :param ~circuitpython_typing.ReadableBuffer rl: ``int16`` per-row left
-            edges, as computed by :py:func:`road_edges`
-        :param ~circuitpython_typing.ReadableBuffer rr: ``int16`` per-row right
-            edges
-        :param int d05_q8: scroll phase (Q8 fixed-point)
-        :param int d07_q8: scroll phase (Q8 fixed-point)
-        :param ~circuitpython_typing.ReadableBuffer colors: six ``uint16`` colors,
-            in order: sky, road a, road b, rumble a, rumble b, dash"""
         ...
 
     def rect(self, x: int, y: int, w: int, h: int, color: int) -> None:
@@ -616,7 +408,8 @@ class Canvas:
         is drawn; no memory is retained between calls. Only ASCII characters are
         supported. If ``bg`` is given the glyph background is filled with it,
         otherwise it is transparent. Inside a `StripDraw` callback the view is a
-        Canvas, so ``view.text(...)`` draws text directly into the frame."""
+        Canvas, so ``view.text(...)`` draws text directly into the frame.
+        Raises :py:class:`NotImplementedError` in builds without `fontio`."""
         ...
 
     def move(self, x: int, y: int) -> None:
@@ -636,10 +429,10 @@ class Canvas:
     """Surface height in pixels. (read-only)"""
 
 class Display:
-    """An accelerated display backend that wraps an existing
-    :py:class:`~busdisplay.BusDisplay` and sends pixels with asynchronous,
-    double-buffered DMA. It reuses the wrapped display's bus, window commands
-    and dimensions.
+    """A display backend that wraps an existing :py:class:`~busdisplay.BusDisplay` and
+    renders straight to its bus in double-buffered strips. On a bus that sends
+    asynchronously the next strip is composed while the previous one is on the
+    wire. It reuses the wrapped display's bus, window commands and dimensions.
 
     Constructing it raises :py:class:`NotImplementedError` when
     :py:data:`FAST_DISPLAY_SUPPORTED` is `False`."""
@@ -665,7 +458,7 @@ class Display:
         background: int = 0,
     ) -> None:
         """Render ``sprites`` into the screen region from ``(x0, y0)`` up to, but
-        not including, ``(x1, y1)``, and send it with asynchronous DMA. ``buffer_a`` and ``buffer_b`` are two
+        not including, ``(x1, y1)``, and send it strip by strip. ``buffer_a`` and ``buffer_b`` are two
         equal strip buffers of at least ``(x1 - x0) * 2`` bytes each, used for
         double buffering.
 
@@ -715,7 +508,14 @@ class Particles:
     Add it to a Scene, ``emit()`` bursts, and call ``tick()`` each frame."""
 
     def __init__(
-        self, capacity: int, *, size: int = 1, gravity: float = 0.0, fade: bool = False
+        self,
+        capacity: int,
+        *,
+        size: int = 1,
+        gravity: float = 0.0,
+        fade: bool = False,
+        fade_to: int = 0,
+        stretch: int = 0,
     ) -> None:
         """``capacity`` is how many particles may be alive at once; the pool is
         allocated once here and never grows. If :py:meth:`emit` would exceed it,
@@ -724,7 +524,13 @@ class Particles:
         ``size`` is the square side of one particle in pixels. ``gravity`` is added to
         each particle's vertical speed every :py:meth:`tick`. ``fade=True`` dims
         particles towards the end of their life instead of letting them vanish at full
-        brightness."""
+        brightness. ``fade_to`` is the colour (from :py:func:`rgb565`) the fade ends at;
+        the default black is the classic dim, a dark red turns white sparks into embers.
+        Giving ``fade_to`` turns ``fade`` on.
+
+        ``stretch`` draws each particle ``stretch`` more times spread back along its
+        velocity, so a fast particle is a streak one tick long and a slow one stays a
+        dot. ``0`` (the default) draws dots; ``2``..``4`` reads as sparks."""
         ...
 
     def emit(
@@ -910,6 +716,13 @@ class Sprite:
     sprite's shading (unlike `flash`, which replaces it). ``0`` disables, so pure
     black cannot be the tint color. Mutually exclusive with `shadow`, `flash`
     and `dither`."""
+    add: int
+    """Add opaque pixels to what is under them, multiplied by a color from
+    :py:func:`rgb565`, saturating per channel: the sprite is light. A white soft disc
+    bitmap becomes a torch glow, a muzzle flash or a pool of light on the floor,
+    in any color, drawn after the layers it lights. ``0`` disables, so pure black
+    cannot be the color (it would add nothing anyway). Mutually exclusive with
+    `shadow`, `flash`, `dither` and `tint`."""
     transpose: bool
     """Transpose the frame by swapping its x and y axes. Combined with `flip_x`
     and `flip_y` this yields all 8 orthogonal orientations. Applies only at
@@ -1075,7 +888,7 @@ class Triangles:
     pixel buffer is held. Triangles layers always draw in screen coordinates and
     ignore the scene's view offset.
 
-    For each frame: project points with :py:func:`project`, write triangles
+    For each frame: project points with :py:func:`picogame3d.project`, write triangles
     into the buffers in back-to-front order, set :py:attr:`count`, then call
     :py:meth:`Scene.refresh`."""
 

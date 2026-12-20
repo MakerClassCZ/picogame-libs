@@ -255,7 +255,7 @@ class Raycaster:
     def draw(self, view, vx, vy, vw, vh):
         """StripDraw callback: sky/floor background for this band, then the pre-merged
         wall runs that cross it (the RLE merge runs once per frame in cast(), not here).
-        The background fills the whole view, so give it a layer as wide as the scene.
+        A layer that starts at screen x=X passes `vx - X`.
 
         ROW 0 IS THE TOP OF THE RAYCAST VIEW, not of the screen: the horizon sits at
         `sh >> 1` of the height you passed `cast()`, compared against `vy`. If your layer
@@ -273,16 +273,17 @@ class Raycaster:
             return
         fr = view.fill_rect
         half = self.sh >> 1
+        sw = self.sw                             # the cast's width, not the view's
         y0 = vy
         y1 = vy + vh
         # background: sky above the horizon, floor below (split at screen mid)
         if y1 <= half:
-            fr(0, 0, vw, vh, self.sky)
+            fr(-vx, 0, sw, vh, self.sky)
         elif y0 >= half:
-            fr(0, 0, vw, vh, self.floor)
+            fr(-vx, 0, sw, vh, self.floor)
         else:
-            fr(0, 0, vw, half - y0, self.sky)
-            fr(0, half - y0, vw, y1 - half, self.floor)
+            fr(-vx, 0, sw, half - y0, self.sky)
+            fr(-vx, half - y0, sw, y1 - half, self.floor)
         # walls: paint the pre-merged runs clipped to THIS region in ONE Python/C crossing -
         # the engine's Canvas.vspans batch primitive (x_off/y_off = negated strip origin, like
         # the fill_triangles replay). The per-strip cost does not scale with the run count.

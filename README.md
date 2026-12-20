@@ -35,9 +35,9 @@ circup update                                     # later: refresh installed mod
 
 ### Editor autocomplete (VS Code / Pylance, Pyright, mypy)
 Point `python.analysis.extraPaths` at a checkout of this repo (the `.py` sources - not the board's
-`/lib` of `.mpy`), `pip install circuitpython-stubs` for `board`/`displayio`/..., and install the
-**`picogame-stubs`** wheel attached to every release for the native `picogame` module (generated from
-the engine's docstrings; source in [`stubs/`](stubs/)). Walkthrough: https://picogame.makerclass.cz/editor-setup/
+`/lib` of `.mpy`), and `pip install "circuitpython-stubs>=11"` for `board`, `displayio` and the native `picogame` and
+`picogame3d` modules. To have only the two native modules, install the **`picogame-stubs`** wheel attached
+to every release instead (source in [`stubs/`](stubs/)); both packages use the same folders. Walkthrough: https://picogame.makerclass.cz/editor-setup/
 
 ---
 

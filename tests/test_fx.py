@@ -309,3 +309,14 @@ def test_camera_apply_with_shake_composes_one_set_view():
     assert abs(sh.ox) <= 6 and abs(sh.oy) <= 6
     cam.apply()                                          # no shake: plain camera
     assert scene.view == (cam.ox, cam.oy) and scene.calls == 3
+
+
+def test_flash_restores_add():
+    import picogame as pg
+    s = pg.Sprite(pg.Bitmap(bytes(4), 2, 2, format=pg.PAL8, palette=(0, 1)), 0, 0)
+    s.add = 0x1234
+    f = FX.Flash(s)
+    f.hit(0xFFFF, 1)
+    assert s.flash and not s.add
+    f.tick()
+    assert s.add == 0x1234 and not s.flash

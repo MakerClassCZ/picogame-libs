@@ -31,7 +31,7 @@ cv.fill_ellipse(140, 175, 30, 14, pg.rgb565(120, 120, 220))  # E13
 cv.fill_round_rect(180, 158, 60, 34, 8, pg.rgb565(90, 210, 130))   # E14
 cv.frame3d(8, 100, 40, 40, pg.rgb565(220, 230, 255), pg.rgb565(40, 60, 110))  # E15
 cv.blit(GLYPH, 100, 70, 0, True, False)             # E16 bitmap into canvas, flipped
-cv.text(120, 62, "PG 0123", pg.rgb565(255, 255, 255), terminalio.FONT, bg=pg.rgb565(0, 0, 0))  # E17
+cv.text(120, 62, "PG 0123", pg.rgb565(255, 255, 255), terminalio.FONT, pg.rgb565(0, 0, 0))  # E17
 
 while True:
     scene.refresh()

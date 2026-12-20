@@ -101,3 +101,11 @@ def test_small_int_safe_core():
         g = Guard(seed)
         for _ in range(5000):
             g.below(6)
+
+
+def test_weighted_accepts_fractions():
+    r = R.Rand(5)
+    hits = [0, 0, 0]
+    for _ in range(3000):
+        hits[r.weighted([0.5, 0.25, 0.25])] += 1
+    assert 1350 < hits[0] < 1650 and 600 < hits[1] < 900, hits

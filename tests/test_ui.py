@@ -144,7 +144,7 @@ def test_scenebox_lift_moves_its_layer_to_the_top():
     # is drawn last again.
     import picogame as pg
     import board
-    scene = pg.Scene(board.DISPLAY, bytearray(320 * 8 * 2), None)
+    scene = pg.Scene(board.DISPLAY, bytearray(320 * 8 * 2), bytearray(320 * 8 * 2))
     box = UI.SceneBox(scene, pg, terminalio.FONT, 4, 180, 312, 50, 0xFFFF, 0)
     later = scene.add(pg.StripDraw(lambda *a: None, 0, 0, 320, 240), fixed=True)
     layer = box._sd

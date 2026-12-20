@@ -163,3 +163,33 @@ def test_set_tile_prop_grows_short_baked_table():
     v.set_tile_prop(7, "solid")                            # beyond the baked length
     assert len(v._props["t"]["solid"]) >= 8
     assert v.is_solid(0, 0)                                # existing flags survived the grow
+
+
+# a v1 scene file: one generated asset, one sprite
+_V1 = {"size": [320, 240], "background": [0, 0, 0],
+       "assets": {"box": {"type": "rect", "color": [255, 0, 0], "size": [8, 8]}},
+       "layers": [{"kind": "sprite", "name": "a", "asset": "box", "pos": [4, 4]}]}
+
+
+def test_migrate_into_another_folder_keeps_the_source():
+    import json
+    import tempfile
+    with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as dst:
+        old = os.path.join(src, "old.scene.json")
+        with open(old, "w") as f:
+            json.dump(_V1, f)
+        scene_build.cmd_migrate(old, os.path.join(dst, "game.json"))
+        assert os.listdir(src) == ["old.scene.json"] and os.listdir(dst) == ["game.json"]
+        scene_build.cmd_migrate(old)                   # next to it: the original moves aside
+        assert sorted(os.listdir(src)) == ["game.json", "legacy"]
+
+
+def test_legacy_bake_names_the_module_once():
+    import json
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, "map_scene.json")        # the name tiled2scene.py writes
+        with open(src, "w") as f:
+            json.dump(_V1, f)
+        scene_build.bake_legacy(src)
+        assert "map_scene.py" in os.listdir(d), os.listdir(d)

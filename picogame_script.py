@@ -111,8 +111,7 @@ class Director:
 
     def goto(self, level, at=None):
         """Travel: fade out, ask the game loop to load `level` (it sees d.pending and calls
-        game.load + d.retarget, then sets d.pending = None). retarget() drops the fade, so the new
-        scene shows at once, without a fade-in. Use with `yield from`."""
+        game.load + d.retarget, then sets d.pending = None), fade in. Use with `yield from`."""
         yield from self.fade_out(4.0)
         self.pending = (level, at)
         yield                     # the loop swaps the level between these two steps
@@ -128,12 +127,16 @@ class Director:
 
     def retarget(self, scene):
         """Point the Director at a NEW scene after a map load. The dialog box
-        and fade are dropped and lazily rebuilt on the new scene; the script
+        and fade are dropped and lazily rebuilt on the new scene (a fade that covers
+        the screen at once, so goto() can fade in from it); the script
         registry and events survive - that is the point of a map transition:
         the story remembers, the world reloads."""
+        level = self._fade.level if self._fade is not None else 0
         self.scene = scene
         self._box = None
         self._fade = None
+        if level > 0:
+            self._ensure_fade().set(level)
 
     @property
     def active(self):
